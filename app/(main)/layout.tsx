@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireActive } from "@/lib/auth";
+import { isStaff, requireActive } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 import { BottomNav } from "@/components/BottomNav";
 import { WhatsNew } from "@/components/WhatsNew";
@@ -12,6 +12,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const user = await requireActive();
   // Admin tab badge: accounts waiting for approval (users table is cached, so this is cheap).
   const menunggu = user.peran === "admin" ? (await all("users")).filter((u) => u.status === "menunggu").length : 0;
+  // Perpustakaan tab badge for mentors and admins: works waiting for review.
+  const tinjau = isStaff(user) ? (await all("karya")).filter((k) => k.status === "menunggu").length : 0;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-28 lg:max-w-none lg:pb-12 lg:pl-64">
       <header className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur lg:hidden">
@@ -29,7 +31,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       <WhatsNew />
       <LiveRefresh />
       <PullToRefresh />
-      <BottomNav peran={user.peran} myId={user.id} nama={user.nama} fotoUrl={user.foto_url} menunggu={menunggu} />
+      <BottomNav peran={user.peran} myId={user.id} nama={user.nama} fotoUrl={user.foto_url} menunggu={menunggu} tinjau={tinjau} />
     </div>
   );
 }
