@@ -56,6 +56,10 @@ function seed(): Store {
       { id: "g3", karya_id: "p4", user_id: "u-budi", drive_file_id: "demo", urutan: "1", dibuat_pada: ago(40) },
     ],
     pengaturan: [{ kunci: "nama_instansi", nilai: "Studio Natagassa Creative" }],
+    catatan: [
+      { id: "n1", magang_id: "u-budi", tanggal: addDays(mon, 0), penulis_id: "u-rina", jenis: "dibaca", isi: "", dibuat_pada: ago(60) },
+      { id: "n2", magang_id: "u-budi", tanggal: addDays(mon, 0), penulis_id: "u-rina", jenis: "catatan", isi: "Desain feed-nya rapi. Besok coba siapkan juga versi Story 1080×1920 ya.", dibuat_pada: ago(55) },
+    ],
   };
 }
 

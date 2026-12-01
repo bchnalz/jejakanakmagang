@@ -55,8 +55,8 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
     unsupported: "Browser ini belum mendukung notifikasi.",
     "ios-install": "Di iPhone: tap Bagikan → Tambahkan ke Layar Utama, lalu buka JAM dari sana untuk menyalakan notifikasi.",
     denied: "Notifikasi diblokir. Izinkan lewat pengaturan browser.",
-    off: "Notifikasi chat mati.",
-    on: "Notifikasi chat menyala.",
+    off: "Notifikasi di perangkat ini mati.",
+    on: "Notifikasi di perangkat ini menyala.",
   };
 
   if (compact) {

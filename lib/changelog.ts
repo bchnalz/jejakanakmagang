@@ -13,7 +13,18 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
-    id: "2026-12-01d",
+    id: "2026-12-01i",
+    tanggal: "1 Desember 2026",
+    judul: "Pengingat harian dan catatan pembimbing",
+    poin: [
+      "Anak magang yang belum mengisi kegiatan akan diingatkan lewat notifikasi di sore hari kerja (jamnya diatur admin, awalnya pukul 16.00).",
+      "Pembimbing bisa menandai hari sebagai \"sudah dibaca\" dan menulis catatan singkat di laporan anak magang. Catatannya muncul di Beranda anak magang, dan mereka diberi tahu lewat notifikasi.",
+      "Setiap Senin pagi, pembimbing menerima ringkasan minggu lalu: siapa yang sudah lengkap dan siapa yang belum. Ringkasan yang sama ada di halaman Pantau.",
+      "Tidak mau menerima salah satunya? Matikan di menu Profil, bagian Notifikasi.",
+    ],
+  },
+  {
+    id: "2026-12-01h",
     tanggal: "1 Desember 2026",
     judul: "Layar tidak lagi membesar saat mengetik",
     poin: [
