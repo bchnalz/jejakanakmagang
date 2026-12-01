@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireActive } from "@/lib/auth";
-import { all } from "@/lib/db";
+import { all, getSettings } from "@/lib/db";
+import { rekapMinggu } from "@/lib/pengingat";
 import { daftarMagang, hariMinggu } from "@/lib/data";
 import { addDays, hari, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
 import { angkatanOf } from "@/lib/laporan";
@@ -13,7 +14,7 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
   const { semua } = await searchParams;
   const now = today();
   const monday = mondayOf(now);
-  const [magang, kegiatan, users, days] = await Promise.all([daftarMagang(), all("kegiatan"), all("users"), hariMinggu(monday, [])]);
+  const [magang, kegiatan, users, days, settings] = await Promise.all([daftarMagang(), all("kegiatan"), all("users"), hariMinggu(monday, []), getSettings()]);
   const punyaBimbingan = magang.some((m) => m.pembimbing_id === me.id);
   const tampilSemua = semua === "1" || !punyaBimbingan;
   const list = tampilSemua ? magang : magang.filter((m) => m.pembimbing_id === me.id);
@@ -35,6 +36,11 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
   const sudah = rows.filter((r) => r.hariIni).length;
   // Cohorts for the export: every intern ever approved, newest year first.
   const daftarAngkatan = [...new Set(users.filter((u) => u.peran === "magang" && u.status !== "menunggu" && u.status !== "ditolak").map(angkatanOf).filter(Boolean))].sort().reverse();
+  // In-app copy of the Monday summary: last week's working days per intern.
+  const nHari = settings.hari_kerja === "5" ? 5 : 6;
+  const mingguLalu = addDays(monday, -7);
+  const rekap = rekapMinggu(list, kegiatan, mingguLalu, nHari);
+  const lengkap = rekap.filter((r) => !r.kosong.length).length;
 
   const Avatar = ({ m, size }: { m: (typeof list)[number]; size: string }) =>
     m.foto_url ? (
@@ -155,6 +161,37 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
         </div>
       )}
 
+      {rekap.length > 0 && (
+        <section id="ringkasan" className="card mt-4 scroll-mt-24 p-5 lg:mt-6 lg:scroll-mt-10 lg:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="font-bold text-teal">Ringkasan minggu lalu</h2>
+            <span className="text-xs text-muted">{rentang(mingguLalu, nHari)}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            <b className="text-teal">{lengkap} dari {rekap.length}</b> anak magang mengisi semua hari kerja.
+          </p>
+          {lengkap < rekap.length && (
+            <ul className="mt-3 divide-y divide-teal/10">
+              {rekap.filter((r) => r.kosong.length).map((r) => (
+                <li key={r.m.id}>
+                  <Link href={`/pantau/${r.m.id}?minggu=${mingguLalu}`} className="flex items-center gap-3 py-2.5 hover:text-teal">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{r.m.nama}</span>
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {r.kosong.map((d) => (
+                          <span key={d} className="chip bg-blush text-teal-700">{hari(d).slice(0, 3)} {tanggalPendek(d).split(" ")[0]}</span>
+                        ))}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-salmon-600">{r.terisi}/{r.hari.length}</span>
+                    <span className="text-xl text-muted">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <EksporAngkatan angkatan={daftarAngkatan} punyaBimbingan={punyaBimbingan} minggu={now} bulan={now.slice(0, 7)} />
     </>
   );

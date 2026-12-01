@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { User } from "@/lib/db";
 import type { KegiatanLengkap } from "@/lib/data";
+import type { CatatanTampil } from "@/lib/catatan";
+import { CatatanHari } from "./CatatanHari";
 import { addDays, hari, mingguKe, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
 
 export function WeekView({
@@ -10,6 +12,8 @@ export function WeekView({
   items,
   editable,
   basePath,
+  catatan = [],
+  viewer,
 }: {
   owner: User;
   monday: string;
@@ -17,6 +21,10 @@ export function WeekView({
   items: KegiatanLengkap[];
   editable: boolean;
   basePath: string;
+  /** Mentor notes and "sudah dibaca" marks for this week. */
+  catatan?: CatatanTampil[];
+  /** Who is looking; bisaTulis = a mentor or admin looking at someone else's week. */
+  viewer?: { id: string; admin: boolean; bisaTulis: boolean };
 }) {
   const ke = mingguKe(monday, owner.tgl_mulai);
   const now = today();
@@ -132,6 +140,16 @@ export function WeekView({
                   </li>
                 ))}
               </ul>
+            )}
+            {viewer && d <= now && (
+              <CatatanHari
+                magangId={owner.id}
+                tanggal={d}
+                items={catatan.filter((c) => c.tanggal === d)}
+                viewerId={viewer.id}
+                viewerAdmin={viewer.admin}
+                bisaTulis={viewer.bisaTulis}
+              />
             )}
           </section>
         );

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireActive } from "@/lib/auth";
 import { hariMinggu, kegiatanMinggu } from "@/lib/data";
+import { catatanMinggu } from "@/lib/catatan";
 import { isDate, mondayOf, today } from "@/lib/week";
 import { WeekView } from "@/components/WeekView";
 import { Portal } from "@/components/Portal";
@@ -13,13 +14,13 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   if (user.peran === "pembimbing") redirect("/pantau");
   const { minggu } = await searchParams;
   const monday = mondayOf(isDate(minggu) ? minggu : today());
-  const items = await kegiatanMinggu(user.id, monday);
+  const [items, catatan] = await Promise.all([kegiatanMinggu(user.id, monday), catatanMinggu(user.id, monday)]);
   const days = await hariMinggu(monday, items);
 
   return (
     <>
       <h1 className="mb-4 text-2xl font-extrabold text-teal lg:mb-6 lg:text-3xl">Halo, {user.nama.split(" ")[0]} 👋</h1>
-      <WeekView owner={user} monday={monday} days={days} items={items} editable basePath="/beranda" />
+      <WeekView owner={user} monday={monday} days={days} items={items} editable basePath="/beranda" catatan={catatan} viewer={{ id: user.id, admin: user.peran === "admin", bisaTulis: false }} />
       {/* Room so the floating button never covers the last entry. */}
       <div className="h-20 lg:hidden" aria-hidden="true" />
       <Portal>
