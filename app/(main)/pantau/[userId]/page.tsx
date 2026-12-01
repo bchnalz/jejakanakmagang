@@ -25,11 +25,11 @@ export default async function PantauDetail({
   const days = await hariMinggu(monday, items);
   return (
     <>
-      <div className="mb-4 flex items-center gap-3">
-        <Link href="/pantau" className="grid size-9 place-items-center rounded-full bg-white text-teal shadow">‹</Link>
+      <div className="mb-4 flex items-center gap-3 lg:mb-6 lg:gap-4">
+        <Link href="/pantau" className="grid size-9 place-items-center rounded-full bg-white text-teal shadow lg:size-10 lg:hover:bg-mint">‹</Link>
         <div>
-          <h1 className="text-xl font-extrabold text-teal">{owner.nama}</h1>
-          <p className="text-xs text-muted">{[owner.sekolah, owner.jurusan].filter(Boolean).join(" · ")}</p>
+          <h1 className="text-xl font-extrabold text-teal lg:text-3xl">{owner.nama}</h1>
+          <p className="text-xs text-muted lg:text-sm">{[owner.sekolah, owner.jurusan].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       <WeekView owner={owner} monday={monday} days={days} items={items} editable={false} basePath={`/pantau/${owner.id}`} />

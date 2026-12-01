@@ -10,12 +10,12 @@ import { LogoutButton } from "@/components/LogoutButton";
 
 export const dynamic = "force-dynamic";
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10 pt-6">
+    <main className={`relative mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10 pt-6 lg:px-10 lg:pt-10 ${wide ? "lg:max-w-5xl" : ""}`}>
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 rounded-b-[48px] bg-mint" />
       <Logo />
-      <div className="mt-8 flex-1">{children}</div>
+      <div className="mt-8 flex-1 lg:mt-14">{children}</div>
     </main>
   );
 }
@@ -26,16 +26,16 @@ export default async function Home() {
 
   if (!me) {
     return (
-      <Shell>
-        <section className="card overflow-hidden">
-          <div className="bg-teal px-6 pb-8 pt-10 text-center text-white">
-            <div className="mx-auto mb-5 w-fit"><LogoMark size={76} /></div>
-            <h1 className="text-2xl font-extrabold leading-tight">Catat jejakmu tiap hari,<br />cetak tiap minggu.</h1>
-            <p className="mx-auto mt-3 max-w-xs text-sm text-mint/90">
+      <Shell wide>
+        <section className="card overflow-hidden lg:grid lg:grid-cols-[1.1fr_1fr]">
+          <div className="bg-teal px-6 pb-8 pt-10 text-center text-white lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-16 lg:text-left">
+            <div className="mx-auto mb-5 w-fit lg:mx-0 lg:mb-8"><LogoMark size={76} /></div>
+            <h1 className="text-2xl font-extrabold leading-tight lg:text-[2rem]">Catat jejakmu tiap hari,<br />cetak tiap minggu.</h1>
+            <p className="mx-auto mt-3 max-w-xs text-sm text-mint/90 lg:mx-0 lg:mt-5 lg:max-w-sm lg:text-base">
               Tulis kegiatan magang dan foto langsung dari HP. Tiap minggu tinggal cetak, jepret di buku, lalu minta tanda tangan.
             </p>
           </div>
-          <div className="space-y-5 px-6 py-7">
+          <div className="space-y-5 px-6 py-7 lg:flex lg:flex-col lg:justify-center lg:space-y-6 lg:px-12 lg:py-14">
             <ol className="space-y-3 text-sm">
               {[
                 ["1", "Catat kegiatan + foto setiap hari"],

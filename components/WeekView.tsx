@@ -24,8 +24,8 @@ export function WeekView({
   const fotoCount = items.reduce((n, k) => n + k.fotos.length, 0);
 
   return (
-    <div className="space-y-4">
-      <section className="card overflow-hidden">
+    <div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[320px_minmax(0,1fr)]">
+      <section className="card overflow-hidden lg:sticky lg:top-10">
         <div className="bg-teal px-5 pb-5 pt-4 text-white">
           <div className="flex items-center justify-between">
             <Link href={`${basePath}?minggu=${addDays(monday, -7)}`} className="grid size-9 place-items-center rounded-full bg-white/10" aria-label="Minggu sebelumnya">‹</Link>
@@ -44,14 +44,32 @@ export function WeekView({
         <div className="flex gap-2 p-3">
           <Link href={`/cetak/${owner.id}/${monday}`} target="_blank" className="btn-accent flex-1">Cetak laporan minggu ini</Link>
         </div>
+        <ol className="hidden border-t border-teal/10 px-3 py-3 lg:block">
+          {days.map((d) => {
+            const n = items.filter((k) => k.tanggal === d).length;
+            return (
+              <li key={d}>
+                <a href={`#hari-${d}`} className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-teal-50">
+                  <span className={d === now ? "font-bold text-salmon-600" : "font-semibold text-teal"}>
+                    {hari(d)} <span className="font-normal text-muted">{tanggalPendek(d)}</span>
+                  </span>
+                  <span className={`chip ${n ? "bg-mint text-teal" : d < now ? "bg-blush text-teal-700" : "bg-cream text-muted"}`}>
+                    {n ? `${n} kegiatan` : d < now ? "kosong" : "–"}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
+      <div className="space-y-4">
       {days.map((d) => {
         const list = items.filter((k) => k.tanggal === d);
         const isToday = d === now;
         const past = d < now;
         return (
-          <section key={d} className={`card p-4 ${isToday ? "ring-2 ring-salmon" : ""}`}>
+          <section key={d} id={`hari-${d}`} className={`card scroll-mt-24 p-4 lg:scroll-mt-10 lg:p-5 ${isToday ? "ring-2 ring-salmon" : ""}`}>
             <header className="mb-2 flex items-center justify-between">
               <div>
                 <span className="font-bold text-teal">{hari(d)}</span>
@@ -79,7 +97,7 @@ export function WeekView({
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">{k.uraian}</p>
                     {k.fotos.length > 0 && (
-                      <div className="mt-2 grid grid-cols-4 gap-1.5">
+                      <div className="mt-2 grid grid-cols-4 gap-1.5 lg:grid-cols-6 lg:gap-2">
                         {k.fotos.map((f) => (
                           <a key={f.id} href={`/api/foto/${f.id}`} target="_blank" className="block aspect-square overflow-hidden rounded-lg bg-white">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -95,6 +113,7 @@ export function WeekView({
           </section>
         );
       })}
+      </div>
     </div>
   );
 }
