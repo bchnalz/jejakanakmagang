@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/auth";
+import { isConfigured } from "@/lib/config";
 import { daftarPembimbing } from "@/lib/data";
 import { Logo, LogoMark } from "@/components/Logo";
 import { GoogleButton } from "@/components/GoogleButton";
@@ -19,6 +21,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default async function Home() {
+  if (!isConfigured()) redirect("/setup");
   const me = await getMe();
 
   if (!me) {
@@ -47,6 +50,7 @@ export default async function Home() {
             </ol>
             <GoogleButton />
             <p className="text-center text-xs text-muted">Belum punya akun? Masuk dengan Google, lalu isi formulir pendaftaran.</p>
+            <p className="text-center text-xs"><Link href="/privacy" className="font-semibold text-teal underline">Kebijakan privasi</Link></p>
           </div>
         </section>
       </Shell>
