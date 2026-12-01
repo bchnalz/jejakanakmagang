@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import { webpushLib } from "./webpush";
 import { all, remove } from "./db";
 import { env } from "./env";
 
@@ -13,7 +13,7 @@ export function pushEnabled() {
 export async function pushToAll(payload: { title: string; body: string; url: string }, exceptUserId?: string) {
   if (!pushEnabled()) return;
   if (!configured) {
-    webpush.setVapidDetails(env.vapidSubject, env.vapidPublic, env.vapidPrivate);
+    webpushLib().setVapidDetails(env.vapidSubject, env.vapidPublic, env.vapidPrivate);
     configured = true;
   }
   const subs = (await all("notif")).filter((s) => s.user_id !== exceptUserId);
@@ -21,7 +21,7 @@ export async function pushToAll(payload: { title: string; body: string; url: str
   await Promise.all(
     subs.map(async (s) => {
       try {
-        await webpush.sendNotification(JSON.parse(s.langganan), body, { TTL: 60 * 60 });
+        await webpushLib().sendNotification(JSON.parse(s.langganan), body, { TTL: 60 * 60 });
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
         if (code === 404 || code === 410) await remove("notif", s.id).catch(() => {});
