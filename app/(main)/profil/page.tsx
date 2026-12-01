@@ -22,9 +22,10 @@ export default async function Profil() {
       : []),
   ];
   return (
-    <div className="space-y-4">
-      <section className="card p-5">
-        <h1 className="text-xl font-extrabold text-teal">{u.nama}</h1>
+    <div className="space-y-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <h1 className="hidden text-3xl font-extrabold text-teal lg:col-span-2 lg:block">Profil</h1>
+      <section className="card p-5 lg:row-span-2 lg:p-6">
+        <h2 className="text-xl font-extrabold text-teal">{u.nama}</h2>
         <dl className="mt-3 space-y-2 text-sm">
           {rows.map(([a, b]) => (
             <div key={a} className="flex justify-between gap-4">
@@ -43,7 +44,7 @@ export default async function Profil() {
         <p className="text-muted"><b>Android (Chrome):</b> menu ⋮ → <i>Instal aplikasi</i> / <i>Tambahkan ke layar utama</i>.</p>
         <p className="mt-1 text-muted"><b>iPhone (Safari):</b> tombol Bagikan → <i>Tambahkan ke Layar Utama</i>.</p>
       </section>
-      <LogoutButton className="btn-danger w-full" />
+      <LogoutButton className="btn-danger w-full lg:col-start-2 lg:w-auto lg:justify-self-end" />
     </div>
   );
 }

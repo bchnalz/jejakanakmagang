@@ -99,9 +99,9 @@ export function ChatRoom({ myId }: { myId: string }) {
 
   let lastDay = "";
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold text-teal">Chat bersama</h1>
+    <div className="lg:mx-auto lg:max-w-3xl">
+      <div className="mb-3 flex items-center justify-between lg:mb-6">
+        <h1 className="text-2xl font-extrabold text-teal lg:text-3xl">Chat bersama</h1>
         <PushToggle compact />
       </div>
 
@@ -110,7 +110,7 @@ export function ChatRoom({ myId }: { myId: string }) {
         <p className="card p-6 text-center text-sm text-muted">Belum ada pesan. Sapa teman-teman magang dan pembimbing! 👋</p>
       )}
 
-      <ul className="space-y-1.5 pb-36">
+      <ul className="space-y-1.5 pb-36 lg:pb-28">
         {msgs.map((m, i) => {
           const mine = m.user_id === myId;
           const p = people[m.user_id];
@@ -127,7 +127,7 @@ export function ChatRoom({ myId }: { myId: string }) {
                 </div>
               )}
               <div className={`flex ${mine ? "justify-end" : "justify-start"} ${showName ? "mt-3" : ""}`}>
-                <div className={`max-w-[80%] ${m.pending ? "opacity-60" : ""}`}>
+                <div className={`max-w-[80%] lg:max-w-[65%] ${m.pending ? "opacity-60" : ""}`}>
                   {showName && (
                     <div className="mb-0.5 ml-1 text-xs font-bold text-teal">
                       {p?.nama ?? "?"}
@@ -151,12 +151,12 @@ export function ChatRoom({ myId }: { myId: string }) {
       </ul>
       <div ref={bottom} />
 
-      <div className="fixed inset-x-0 bottom-[68px] z-20 mx-auto max-w-md px-3 pb-2">
+      <div className="fixed inset-x-0 bottom-[68px] z-20 mx-auto max-w-md px-3 pb-2 lg:bottom-0 lg:left-64 lg:max-w-[53rem] lg:px-10 lg:pb-6">
         {panel && (
           <div className="card mb-2 max-h-64 overflow-y-auto p-3">
             {stiker === null && <p className="text-center text-sm text-muted">Memuat stiker…</p>}
             {stiker?.length === 0 && <p className="text-center text-sm text-muted">Belum ada stiker. Admin bisa menambahkannya di menu Admin.</p>}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-2 lg:grid-cols-6">
               {stiker?.map((s) => (
                 <button key={s.id} onClick={() => { setPanel(false); send({ tipe: "stiker", stiker_id: s.id }); }} className="aspect-square rounded-xl p-1 hover:bg-mint-50 active:scale-95">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

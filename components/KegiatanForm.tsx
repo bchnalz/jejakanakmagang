@@ -103,8 +103,8 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="card space-y-4 p-5">
+    <form onSubmit={submit} className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="card space-y-4 p-5 lg:p-6">
         <div>
           <label className="label" htmlFor="tanggal">Tanggal</label>
           <input id="tanggal" type="date" className="field" value={f.tanggal} onChange={set("tanggal")} required />
@@ -138,7 +138,7 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
           <label className="label" htmlFor="uraian">Uraian kegiatan</label>
           <textarea
             id="uraian"
-            className="field min-h-40 leading-relaxed"
+            className="field min-h-40 leading-relaxed lg:min-h-72"
             placeholder="Apa yang kamu kerjakan hari ini? Tulis sepanjang yang kamu perlu."
             value={f.uraian}
             onChange={set("uraian")}
@@ -147,12 +147,13 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
         </div>
       </div>
 
-      <div className="card space-y-3 p-5">
+      <div className="space-y-4 lg:sticky lg:top-10">
+      <div className="card space-y-3 p-5 lg:p-6">
         <div className="flex items-center justify-between">
           <span className="label mb-0">Foto kegiatan</span>
           <span className="text-xs text-muted">{fotoLama.length + baru.length}/{MAX_FOTO}</span>
         </div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
           {fotoLama.map((p) => (
             <div key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-mint-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -194,6 +195,7 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
           <button type="button" className="btn-danger" onClick={hapusKegiatan} disabled={!!busy}>Hapus</button>
         )}
         <button className="btn-primary flex-1" disabled={!!busy}>{busy || "Simpan"}</button>
+      </div>
       </div>
     </form>
   );

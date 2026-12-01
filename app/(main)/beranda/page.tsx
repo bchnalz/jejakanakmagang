@@ -17,11 +17,11 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-extrabold text-teal">Halo, {user.nama.split(" ")[0]} 👋</h1>
+      <h1 className="mb-4 text-2xl font-extrabold text-teal lg:mb-6 lg:text-3xl">Halo, {user.nama.split(" ")[0]} 👋</h1>
       <WeekView owner={user} monday={monday} days={days} items={items} editable basePath="/beranda" />
       <Link
         href={`/kegiatan/baru?tanggal=${today()}`}
-        className="fixed bottom-24 right-5 z-20 flex items-center gap-2 rounded-full bg-salmon px-5 py-4 font-bold text-white shadow-lg shadow-salmon/40 active:scale-95 md:right-[calc(50%-13rem)]"
+        className="fixed bottom-24 right-5 z-20 flex items-center gap-2 rounded-full bg-salmon px-5 py-4 font-bold text-white shadow-lg shadow-salmon/40 active:scale-95 md:right-[calc(50%-13rem)] lg:hidden"
       >
         <span className="text-xl leading-none">+</span> Kegiatan
       </Link>

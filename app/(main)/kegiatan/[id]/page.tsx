@@ -17,12 +17,12 @@ export default async function Ubah({ params }: { params: Promise<{ id: string }>
     .sort((a, b) => Number(a.urutan) - Number(b.urutan))
     .map((f) => ({ id: f.id, keterangan: f.keterangan }));
   return (
-    <>
-      <div className="mb-4 flex items-center gap-3">
+    <div className="lg:max-w-5xl">
+      <div className="mb-4 flex items-center gap-3 lg:mb-6">
         <Link href={`/beranda?minggu=${mondayOf(k.tanggal)}`} className="grid size-9 place-items-center rounded-full bg-white text-teal shadow">‹</Link>
-        <h1 className="text-xl font-extrabold text-teal">Ubah kegiatan</h1>
+        <h1 className="text-xl font-extrabold text-teal lg:text-3xl">Ubah kegiatan</h1>
       </div>
       <KegiatanForm monday={mondayOf(k.tanggal)} awal={{ ...k, fotos }} />
-    </>
+    </div>
   );
 }
