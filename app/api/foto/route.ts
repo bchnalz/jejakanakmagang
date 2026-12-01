@@ -4,6 +4,7 @@ import { all, find, insert, newId, nowIso } from "@/lib/db";
 import { folderPath, uploadFile } from "@/lib/drive";
 import { mondayOf } from "@/lib/week";
 import { readImage } from "@/lib/upload";
+import { cekPemilik, idKlien } from "@/lib/offline-server";
 
 const MAX_FOTO = 4;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -12,6 +13,8 @@ export async function POST(req: Request) {
   return handle(async () => {
     const user = await apiUser();
     const form = await req.formData();
+    // Offline queue: a photo carries its own id, so a retry never uploads it twice.
+    const idFoto = idKlien(form.get("id"));
     const kegiatanId = String(form.get("kegiatan_id") ?? "");
     const file = form.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "File foto tidak ada");
@@ -20,13 +23,22 @@ export async function POST(req: Request) {
     const k = await find("kegiatan", (r) => r.id === kegiatanId);
     if (!k) throw new HttpError(404, "Kegiatan tidak ditemukan");
     if (k.user_id !== user.id && user.peran !== "admin") throw new HttpError(403, "Bukan kegiatanmu");
+    cekPemilik(req, user);
+
+    if (idFoto) {
+      const ada = (await all("foto", true)).find((f) => f.id === idFoto);
+      if (ada) {
+        if (ada.kegiatan_id !== k.id) throw new HttpError(409, "ID foto sudah dipakai");
+        return NextResponse.json({ ok: true, foto: ada, ulang: true });
+      }
+    }
 
     const existing = (await all("foto", true)).filter((f) => f.kegiatan_id === k.id);
     if (existing.length >= MAX_FOTO) throw new HttpError(400, `Maksimal ${MAX_FOTO} foto per kegiatan`);
 
     const owner = (await find("users", (u) => u.id === k.user_id))!;
     const parent = await folderPath([`${owner.nama} (${owner.id})`, `Minggu ${mondayOf(k.tanggal)}`]);
-    const id = newId();
+    const id = idFoto ?? newId();
     const driveId = await uploadFile(parent, `${k.tanggal}_${id}.${img.ext}`, img.type, img.data);
 
     const row = await insert("foto", {

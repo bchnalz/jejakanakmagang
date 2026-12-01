@@ -1,7 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { compressImage } from "@/lib/image";
+import { mondayOf } from "@/lib/week";
+import { ambilAntrean, hapusAntrean, idBaru, kirimKunci, simpanAntrean, type EntriAntre, type FotoAntre } from "@/lib/antrean-core";
+import { hangatkan, hariIniLokal, kabariAntrean, mintaKirimLatar, mintaPenyimpananTetap, waktuTersimpan } from "@/lib/offline-client";
 
 type FotoLama = { id: string; keterangan: string };
 type Awal = {
@@ -12,6 +15,7 @@ type Awal = {
   ruangan: string;
   kategori: string;
   uraian: string;
+  diubah_pada?: string;
   fotos: FotoLama[];
 };
 
@@ -19,24 +23,60 @@ const MAX_FOTO = 4;
 const KATEGORI = ["Praktik", "Belajar", "Rapat", "Administrasi", "Lapangan", "Lainnya"];
 const DRAFT_KEY = "jam_draft_kegiatan";
 const MAX_RUANGAN = 60;
+const MAX_URAIAN = 5000;
 
-export function KegiatanForm({ awal, monday, saran = [] }: { awal: Awal; monday: string; saran?: string[] }) {
+// Every save goes through the queue on this phone (lib/antrean-core.js): it is
+// stored first and then sent. With signal that takes the same few seconds as
+// before; without signal the entry waits as "Menunggu dikirim" on Beranda and
+// is sent automatically later, photos included.
+export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal; monday: string; saran?: string[]; pemilik: string }) {
   const router = useRouter();
   const isNew = !awal.id;
   const [f, setF] = useState(awal);
   const [fotoLama, setFotoLama] = useState<FotoLama[]>(awal.fotos);
-  const [baru, setBaru] = useState<File[]>([]);
+  const [baru, setBaru] = useState<FotoAntre[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const antre = useRef<EntriAntre | null>(null);
+  const key = useRef<string | null>(awal.id ?? null);
 
-  // Restore an unsent draft (e.g. after losing signal) for new entries.
+  // Pick up where the intern left off: an entry still in the queue on this
+  // phone, else (new entries) the unsent draft of the form itself.
   useEffect(() => {
-    if (!isNew) return;
-    try {
-      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
-      if (d?.uraian && d.tanggal === awal.tanggal) setF((x) => ({ ...x, ...d }));
-    } catch {}
-  }, [isNew, awal.tanggal]);
+    let batal = false;
+    const q = new URLSearchParams(window.location.search);
+    const k = isNew ? q.get("antrean") : awal.id!;
+    (async () => {
+      const e = k && typeof indexedDB !== "undefined" ? await ambilAntrean(k).catch(() => undefined) : undefined;
+      if (batal) return;
+      if (e && e.pemilik === pemilik) {
+        antre.current = e;
+        key.current = e.key;
+        if (!e.tersimpan) {
+          setF((x) => ({ ...x, ...e.data }));
+          setBaru(e.fotos);
+          setInfo(e.status === "konflik" ? e.pesan || "Perubahan ini bentrok dengan versi di server." : "Ini versi yang belum terkirim dari HP ini.");
+        } else if (e.fotos.length) {
+          setInfo(`${e.fotos.length} foto kegiatan ini masih menunggu diunggah.`);
+        }
+        return;
+      }
+      if (!isNew) return;
+      // A saved copy of this page shown offline may carry an old date.
+      if (waktuTersimpan() !== null) {
+        const t = q.get("tanggal");
+        setF((x) => ({ ...x, tanggal: t && /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : hariIniLokal() }));
+      }
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
+        if (d?.uraian && d.tanggal === (q.get("tanggal") ?? awal.tanggal)) setF((x) => ({ ...x, ...d }));
+      } catch {}
+    })();
+    return () => {
+      batal = true;
+    };
+  }, [isNew, awal.id, awal.tanggal, pemilik]);
 
   useEffect(() => {
     if (!isNew) return;
@@ -45,7 +85,7 @@ export function KegiatanForm({ awal, monday, saran = [] }: { awal: Awal; monday:
     } catch {}
   }, [isNew, f]);
 
-  const previews = useMemo(() => baru.map((b) => URL.createObjectURL(b)), [baru]);
+  const previews = useMemo(() => baru.map((b) => URL.createObjectURL(b.blob)), [baru]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
   const sisa = MAX_FOTO - fotoLama.length - baru.length;
   const ruanganNow = f.ruangan.trim().toLowerCase();
@@ -54,54 +94,124 @@ export function KegiatanForm({ awal, monday, saran = [] }: { awal: Awal; monday:
   const set = (k: keyof Awal) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setF({ ...f, [k]: e.target.value });
 
+  async function tambahFoto(files: File[]) {
+    setError("");
+    setBusy("Memproses foto…");
+    try {
+      // Shrunk right away, so a queued entry keeps small photos on the phone.
+      const hasil: FotoAntre[] = [];
+      for (const file of files) hasil.push({ id: idBaru(), blob: await compressImage(file) });
+      setBaru((x) => [...x, ...hasil].slice(0, MAX_FOTO - fotoLama.length));
+    } catch {
+      setError("Foto ini tidak bisa dibaca. Coba pilih foto lain.");
+    }
+    setBusy("");
+  }
+
+  const keBeranda = (m: string) => {
+    router.push(`/beranda?minggu=${m}`);
+    router.refresh();
+  };
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    const data = {
+      tanggal: f.tanggal,
+      jam_mulai: f.jam_mulai,
+      jam_selesai: f.jam_selesai,
+      ruangan: f.ruangan,
+      kategori: f.kategori,
+      uraian: f.uraian,
+    };
+    // The server checks these too; checked here so an entry made offline is
+    // not stuck in the queue with a mistake nobody sees until later.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.tanggal)) return setError("Tanggal tidak valid");
+    if (!data.uraian.trim()) return setError("Uraian kegiatan wajib diisi");
+    if (data.uraian.trim().length > MAX_URAIAN) return setError(`Uraian terlalu panjang (maks. ${MAX_URAIAN} huruf)`);
+
     setBusy("Menyimpan kegiatan…");
+    const lama = antre.current;
+    const k = key.current ?? idBaru();
+    key.current = k;
+    // An entry already saved whose photos are still uploading: this becomes an
+    // edit of it, keeping the photos that still wait.
+    const lanjutan = lama?.tersimpan;
+    const entry: EntriAntre = {
+      key: k,
+      op: isNew && !lanjutan ? "baru" : "ubah",
+      pemilik,
+      data,
+      base: lanjutan ? lama!.diubahServer || "" : lama?.base ?? awal.diubah_pada ?? "",
+      timpa: lama?.timpa,
+      fotos: lanjutan ? [...lama!.fotos, ...baru] : baru,
+      fotoLama: fotoLama.length,
+      status: "menunggu",
+      percobaan: 0,
+      berikutnya: 0,
+      dibuat: lama?.dibuat ?? Date.now(),
+    };
     try {
-      const r = await fetch(isNew ? "/api/kegiatan" : `/api/kegiatan/${awal.id}`, {
-        method: isNew ? "POST" : "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(f),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "Gagal menyimpan");
-      const id = j.kegiatan.id as string;
-      for (let i = 0; i < baru.length; i++) {
-        setBusy(`Mengunggah foto ${i + 1} dari ${baru.length}…`);
-        const blob = await compressImage(baru[i]);
-        const fd = new FormData();
-        fd.append("kegiatan_id", id);
-        fd.append("file", blob, `foto-${i + 1}.jpg`);
-        const u = await fetch("/api/foto", { method: "POST", body: fd });
-        if (!u.ok) throw new Error((await u.json().catch(() => ({}))).error ?? "Gagal mengunggah foto");
-      }
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {}
-      router.push(`/beranda?minggu=${monday}`);
-      router.refresh();
-    } catch (err) {
-      setError(navigator.onLine ? (err as Error).message : "Tidak ada internet. Isianmu tersimpan di HP ini; coba simpan lagi saat online.");
+      await simpanAntrean(entry);
+    } catch {
       setBusy("");
+      return setError("Tidak bisa menyimpan di HP ini (memori penuh atau mode penyamaran). Coba lagi saat online.");
     }
+    antre.current = entry;
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {}
+    mintaPenyimpananTetap();
+    kabariAntrean();
+    const m = mondayOf(data.tanggal);
+
+    if (!navigator.onLine) {
+      mintaKirimLatar();
+      return keBeranda(m);
+    }
+    const hasil = await kirimKunci(k, { onLangkah: setBusy });
+    kabariAntrean();
+    if (hasil === "terkirim") {
+      hangatkan(true);
+      return keBeranda(m);
+    }
+    if (hasil === "menunggu") {
+      // Signal dropped on the way: it waits on Beranda and goes out later.
+      mintaKirimLatar();
+      return keBeranda(m);
+    }
+    const sekarang = await ambilAntrean(k).catch(() => undefined);
+    antre.current = sekarang ?? null;
+    setError(
+      sekarang?.status === "konflik"
+        ? `${sekarang.pesan} Buka Beranda untuk memilih versi yang dipakai.`
+        : sekarang?.pesan || "Gagal menyimpan",
+    );
+    setBusy("");
   }
 
   async function hapusFoto(id: string) {
     if (!confirm("Hapus foto ini?")) return;
-    const r = await fetch(`/api/foto/${id}`, { method: "DELETE" });
-    if (r.ok) setFotoLama((x) => x.filter((p) => p.id !== id));
+    try {
+      const r = await fetch(`/api/foto/${id}`, { method: "DELETE" });
+      if (r.ok) setFotoLama((x) => x.filter((p) => p.id !== id));
+      else setError((await r.json().catch(() => ({}))).error ?? "Gagal menghapus foto");
+    } catch {
+      setError("Menghapus foto perlu internet. Coba lagi saat online.");
+    }
   }
 
   async function hapusKegiatan() {
     if (!confirm("Hapus kegiatan ini beserta fotonya?")) return;
     setBusy("Menghapus…");
-    const r = await fetch(`/api/kegiatan/${awal.id}`, { method: "DELETE" });
-    if (r.ok) {
-      router.push(`/beranda?minggu=${monday}`);
-      router.refresh();
-    } else {
-      setError("Gagal menghapus");
+    try {
+      const r = await fetch(`/api/kegiatan/${awal.id}`, { method: "DELETE" });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "Gagal menghapus");
+      await hapusAntrean(awal.id!).catch(() => {});
+      kabariAntrean();
+      keBeranda(monday);
+    } catch (err) {
+      setError(navigator.onLine ? (err as Error).message : "Menghapus kegiatan perlu internet. Coba lagi saat online.");
       setBusy("");
     }
   }
@@ -201,7 +311,7 @@ export function KegiatanForm({ awal, monday, saran = [] }: { awal: Awal; monday:
             </div>
           ))}
           {previews.map((src, i) => (
-            <div key={src} className="animate-dissolve relative aspect-square overflow-hidden rounded-xl bg-mint-50">
+            <div key={baru[i]?.id ?? src} className="animate-dissolve relative aspect-square overflow-hidden rounded-xl bg-mint-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" className="size-full object-cover" />
               <button type="button" onClick={() => setBaru((x) => x.filter((_, j) => j !== i))} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-teal/85 text-white" aria-label="Batalkan foto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
@@ -217,16 +327,17 @@ export function KegiatanForm({ awal, monday, saran = [] }: { awal: Awal; monday:
                 className="sr-only"
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []).slice(0, sisa);
-                  setBaru((x) => [...x, ...files]);
                   e.target.value = "";
+                  if (files.length) tambahFoto(files);
                 }}
               />
             </label>
           )}
         </div>
-        <p className="text-xs text-muted">Maksimal {MAX_FOTO} foto. Foto diperkecil otomatis sebelum diunggah.</p>
+        <p className="text-xs text-muted">Maksimal {MAX_FOTO} foto. Foto diperkecil otomatis. Tanpa sinyal pun bisa: foto ikut terkirim nanti.</p>
       </div>
 
+      {info && !error && <p role="status" className="animate-dissolve rounded-xl bg-mint-50 px-4 py-3 text-sm font-medium text-teal-700">{info}</p>}
       {error && <p role="alert" className="animate-dissolve rounded-xl bg-blush px-4 py-3 text-sm font-medium text-teal-700">{error}</p>}
 
       <div className="flex gap-2">
