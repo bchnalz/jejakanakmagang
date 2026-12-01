@@ -192,7 +192,7 @@ export function ChatRoom({ myId }: { myId: string }) {
             }}
             rows={1}
             placeholder="Tulis pesan…"
-            className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] outline-none"
+            className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none"
           />
           <button className="grid size-10 shrink-0 place-items-center rounded-full bg-teal text-white disabled:opacity-40" disabled={!text.trim()} aria-label="Kirim">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5l.01 6.6L15 12 3.01 13.9z" /></svg>
