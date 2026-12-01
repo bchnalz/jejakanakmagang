@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SwRegister } from "@/components/SwRegister";
 import { Splash } from "@/components/Splash";
+import { InstallPrompt } from "@/components/InstallPrompt";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
@@ -23,7 +24,8 @@ export const viewport: Viewport = {
 
 // Runs before first paint: skip the splash if this session already saw it, or
 // on the print page.
-const SPLASH_GATE = `try{if(sessionStorage.getItem("jam_splash")||location.pathname.indexOf("/cetak")===0)document.documentElement.dataset.splash="off"}catch(e){document.documentElement.dataset.splash="off"}`;
+// Also keeps the browser's install offer, which can fire before React hydrates.
+const SPLASH_GATE = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__jamBip=e;dispatchEvent(new Event("jam:bip"))});try{if(sessionStorage.getItem("jam_splash")||location.pathname.indexOf("/cetak")===0)document.documentElement.dataset.splash="off"}catch(e){document.documentElement.dataset.splash="off"}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Splash />
         {children}
         <SwRegister />
+        <InstallPrompt />
       </body>
     </html>
   );

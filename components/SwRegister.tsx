@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CHANGELOG, SEEN_KEY } from "@/lib/changelog";
 import { Portal } from "./Portal";
+import { UPDATE_EVENT } from "./InstallPrompt";
 
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 
@@ -65,6 +66,13 @@ export function SwRegister() {
     };
   }, []);
 
+  // The install banner steps aside while this one is up (same spot on screen).
+  const showing = !!waiting && !hidden && !path.startsWith("/cetak");
+  useEffect(() => {
+    window.__jamUpdate = showing;
+    window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: showing }));
+  }, [showing]);
+
   function update() {
     if (!waiting) return;
     setBusy(true);
@@ -74,7 +82,7 @@ export function SwRegister() {
     setTimeout(() => window.location.reload(), 3000);
   }
 
-  if (!waiting || hidden || path.startsWith("/cetak")) return null;
+  if (!showing) return null;
   return (
     <Portal>
       <div
