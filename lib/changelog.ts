@@ -13,7 +13,7 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
-    id: "2026-12-01c",
+    id: "2026-12-01d",
     tanggal: "1 Desember 2026",
     judul: "Data selalu terbaru, tanpa perlu muat ulang",
     poin: [
@@ -22,6 +22,15 @@ export const CHANGELOG: Rilis[] = [
       "Admin: pendaftar baru muncul sendiri dalam 30 detik, ada tombol Muat ulang, dan jumlah yang menunggu tampil di menu Admin.",
       "Admin yang menyalakan notifikasi kini diberi tahu setiap ada pendaftar baru.",
       "Pendaftar yang menunggu konfirmasi langsung masuk ke aplikasi begitu akunnya disetujui.",
+    ],
+  },
+  {
+    id: "2026-12-01c",
+    tanggal: "1 Desember 2026",
+    judul: "Menu bawah tetap di tempatnya",
+    poin: [
+      "Di iPhone, menu bawah dan kolom tulis pesan di Chat tidak lagi turun dan tertutup tepi layar saat halaman digulir.",
+      "Kalau masih terjadi setelah memperbarui, tutup JAM sepenuhnya lalu buka lagi.",
     ],
   },
   {
