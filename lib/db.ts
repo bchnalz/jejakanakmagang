@@ -1,5 +1,6 @@
 import "server-only";
-import { getSheets } from "./google";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { authReady, getSheets } from "./google";
 import { env } from "./env";
 import { DEMO, demoStore } from "./demo";
 
@@ -37,9 +38,30 @@ export type Chat = Row<"chat">;
 export type Stiker = Row<"stiker">;
 export type Notif = Row<"notif">;
 
-const CACHE_MS = 4000;
+/**
+ * Caching, so most page loads make no Sheets call at all:
+ * 1. Per-instance memory (MEM_MS), for the several reads within one page load.
+ * 2. The Next.js data cache, shared by all server instances. Each table has a tag
+ *    that every write through this file invalidates, so the app's own changes
+ *    show up at once. Edits made by hand in the spreadsheet show up within
+ *    about SHARED_S seconds (served stale once, refreshed in the background).
+ */
+const MEM_MS = 4000;
+const SHARED_S = 60;
 const cache = new Map<Table, { at: number; rows: unknown[] }>();
 let schemaPromise: Promise<Map<string, number>> | null = null;
+
+const tag = (t: Table) => `sheet:${t}`;
+const SCHEMA_KEY = Object.entries(TABLES).map(([t, c]) => `${t}:${c.length}`).join(",");
+
+function invalidate(table: Table) {
+  cache.delete(table);
+  try {
+    revalidateTag(tag(table));
+  } catch {
+    // Outside a request (e.g. scripts): memory cache is enough.
+  }
+}
 
 function colLetter(n: number): string {
   let s = "";
@@ -51,52 +73,65 @@ function colLetter(n: number): string {
   return s;
 }
 
-/** Creates missing tabs + header rows once per server instance. Returns tab name -> sheetId. */
+/** Creates missing tabs + header rows (checked about once a day). Returns tab name -> sheetId. */
 export function ensureSchema(): Promise<Map<string, number>> {
   if (!schemaPromise) {
-    schemaPromise = (async () => {
-      const api = getSheets();
-      const meta = await api.spreadsheets.get({
-        spreadsheetId: env.sheetId,
-        fields: "sheets.properties(sheetId,title)",
+    schemaPromise = sharedSchema()
+      .then((entries) => new Map(entries))
+      .catch((e) => {
+        schemaPromise = null;
+        throw e;
       });
-      const ids = new Map<string, number>();
-      for (const s of meta.data.sheets ?? []) {
-        ids.set(s.properties!.title!, s.properties!.sheetId!);
-      }
-      const missing = (Object.keys(TABLES) as Table[]).filter((t) => !ids.has(t));
-      if (missing.length) {
-        const res = await api.spreadsheets.batchUpdate({
-          spreadsheetId: env.sheetId,
-          requestBody: {
-            requests: missing.map((title) => ({
-              addSheet: { properties: { title, gridProperties: { frozenRowCount: 1 } } },
-            })),
-          },
-        });
-        for (const r of res.data.replies ?? []) {
-          const p = r.addSheet?.properties;
-          if (p?.title) ids.set(p.title, p.sheetId!);
-        }
-      }
-      // Always make sure headers are present (also adds new columns to old tabs).
-      await api.spreadsheets.values.batchUpdate({
-        spreadsheetId: env.sheetId,
-        requestBody: {
-          valueInputOption: "RAW",
-          data: (Object.keys(TABLES) as Table[]).map((t) => ({
-            range: `${t}!A1:${colLetter(TABLES[t].length)}1`,
-            values: [[...TABLES[t]]],
-          })),
-        },
-      });
-      return ids;
-    })().catch((e) => {
-      schemaPromise = null;
-      throw e;
-    });
   }
   return schemaPromise;
+}
+
+/** The schema check runs about once a day across all instances (and again when TABLES changes). */
+const sharedSchema = () =>
+  unstable_cache(
+    async (): Promise<[string, number][]> => [...(await createSchema()).entries()],
+    ["sheet-schema", env.sheetId, SCHEMA_KEY],
+    { revalidate: 24 * 60 * 60 },
+  )();
+
+async function createSchema(): Promise<Map<string, number>> {
+  await authReady();
+  const api = getSheets();
+  const meta = await api.spreadsheets.get({
+    spreadsheetId: env.sheetId,
+    fields: "sheets.properties(sheetId,title)",
+  });
+  const ids = new Map<string, number>();
+  for (const s of meta.data.sheets ?? []) {
+    ids.set(s.properties!.title!, s.properties!.sheetId!);
+  }
+  const missing = (Object.keys(TABLES) as Table[]).filter((t) => !ids.has(t));
+  if (missing.length) {
+    const res = await api.spreadsheets.batchUpdate({
+      spreadsheetId: env.sheetId,
+      requestBody: {
+        requests: missing.map((title) => ({
+          addSheet: { properties: { title, gridProperties: { frozenRowCount: 1 } } },
+        })),
+      },
+    });
+    for (const r of res.data.replies ?? []) {
+      const p = r.addSheet?.properties;
+      if (p?.title) ids.set(p.title, p.sheetId!);
+    }
+  }
+  // Always make sure headers are present (also adds new columns to old tabs).
+  await api.spreadsheets.values.batchUpdate({
+    spreadsheetId: env.sheetId,
+    requestBody: {
+      valueInputOption: "RAW",
+      data: (Object.keys(TABLES) as Table[]).map((t) => ({
+        range: `${t}!A1:${colLetter(TABLES[t].length)}1`,
+        values: [[...TABLES[t]]],
+      })),
+    },
+  });
+  return ids;
 }
 
 function toRow<T extends Table>(table: T, values: string[]): Row<T> {
@@ -109,21 +144,36 @@ function toValues<T extends Table>(table: T, row: Partial<Row<T>>): string[] {
   return TABLES[table].map((c) => String((row as Record<string, string>)[c] ?? ""));
 }
 
-export async function all<T extends Table>(table: T, fresh = false): Promise<Row<T>[]> {
-  if (DEMO) return demoStore()[table].map((r) => ({ ...r })) as Row<T>[];
-  const hit = cache.get(table);
-  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.rows as Row<T>[];
+/** Reads a whole tab straight from Google Sheets (no cache). Blank rows are kept. */
+async function readSheet<T extends Table>(table: T): Promise<Row<T>[]> {
   await ensureSchema();
+  await authReady();
   const res = await getSheets().spreadsheets.values.get({
     spreadsheetId: env.sheetId,
     range: `${table}!A2:${colLetter(TABLES[table].length)}`,
     valueRenderOption: "UNFORMATTED_VALUE",
   });
-  const rows = (res.data.values ?? [])
-    .map((v) => toRow(table, v.map((x) => String(x ?? ""))))
-    .filter((r) => Object.values(r).some((x) => x !== ""));
+  return (res.data.values ?? []).map((v) => toRow(table, v.map((x) => String(x ?? ""))));
+}
+
+const nonEmpty = (r: Record<string, string>) => Object.values(r).some((x) => x !== "");
+
+/** Cached read shared by all instances; keyed by spreadsheet so a new SHEET_ID starts clean. */
+function sharedRead<T extends Table>(table: T): Promise<Row<T>[]> {
+  return unstable_cache(
+    async () => (await readSheet(table)).filter(nonEmpty),
+    ["sheet-table", env.sheetId, table, SCHEMA_KEY],
+    { tags: [tag(table)], revalidate: SHARED_S },
+  )();
+}
+
+export async function all<T extends Table>(table: T, fresh = false): Promise<Row<T>[]> {
+  if (DEMO) return demoStore()[table].map((r) => ({ ...r })) as Row<T>[];
+  const hit = cache.get(table);
+  if (!fresh && hit && Date.now() - hit.at < MEM_MS) return hit.rows as Row<T>[];
+  const rows = fresh ? (await readSheet(table)).filter(nonEmpty) : await sharedRead(table);
   cache.set(table, { at: Date.now(), rows });
-  return rows;
+  return rows as Row<T>[];
 }
 
 export async function find<T extends Table>(
@@ -140,6 +190,7 @@ export async function insert<T extends Table>(table: T, row: Partial<Row<T>>): P
     return r;
   }
   await ensureSchema();
+  await authReady();
   await getSheets().spreadsheets.values.append({
     spreadsheetId: env.sheetId,
     range: `${table}!A1`,
@@ -147,15 +198,15 @@ export async function insert<T extends Table>(table: T, row: Partial<Row<T>>): P
     insertDataOption: "INSERT_ROWS",
     requestBody: { values: [toValues(table, row)] },
   });
-  cache.delete(table);
+  invalidate(table);
   return toRow(table, toValues(table, row));
 }
 
-/** Locate the sheet row number (1-based) of a record by its key column. */
-async function rowNumber<T extends Table>(table: T, key: string, keyCol = "id"): Promise<number> {
-  const rows = await all(table, true);
+/** Locate a record's sheet row number (1-based) by its key column, reading fresh from Sheets. */
+async function locate<T extends Table>(table: T, key: string, keyCol = "id"): Promise<{ n: number; row?: Row<T> }> {
+  const rows = await readSheet(table);
   const idx = rows.findIndex((r) => (r as Record<string, string>)[keyCol] === key);
-  return idx < 0 ? -1 : idx + 2;
+  return idx < 0 ? { n: -1 } : { n: idx + 2, row: rows[idx] };
 }
 
 export async function update<T extends Table>(
@@ -169,9 +220,8 @@ export async function update<T extends Table>(
     if (r) Object.assign(r, patch);
     return r as Row<T> | undefined;
   }
-  const n = await rowNumber(table, id, keyCol);
+  const { n, row: current } = await locate(table, id, keyCol);
   if (n < 0) return undefined;
-  const current = (await all(table))[n - 2];
   const next = { ...current, ...patch } as Row<T>;
   await getSheets().spreadsheets.values.update({
     spreadsheetId: env.sheetId,
@@ -179,7 +229,7 @@ export async function update<T extends Table>(
     valueInputOption: "RAW",
     requestBody: { values: [toValues(table, next)] },
   });
-  cache.delete(table);
+  invalidate(table);
   return next;
 }
 
@@ -191,7 +241,7 @@ export async function remove<T extends Table>(table: T, id: string, keyCol = "id
     return i >= 0;
   }
   const ids = await ensureSchema();
-  const n = await rowNumber(table, id, keyCol);
+  const { n } = await locate(table, id, keyCol);
   if (n < 0) return false;
   await getSheets().spreadsheets.batchUpdate({
     spreadsheetId: env.sheetId,
@@ -205,7 +255,7 @@ export async function remove<T extends Table>(table: T, id: string, keyCol = "id
       ],
     },
   });
-  cache.delete(table);
+  invalidate(table);
   return true;
 }
 

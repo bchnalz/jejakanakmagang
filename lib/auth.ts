@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { readSession, type Session } from "./session";
@@ -6,12 +7,13 @@ import { find, type User } from "./db";
 
 export type Me = { session: Session; user: User | undefined };
 
-export async function getMe(): Promise<Me | null> {
+/** Deduplicated per request, so the layout and the page share one lookup. */
+export const getMe = cache(async (): Promise<Me | null> => {
   const session = await readSession();
   if (!session) return null;
   const user = await find("users", (u) => u.email.toLowerCase() === session.email.toLowerCase());
   return { session, user };
-}
+});
 
 export const isStaff = (u: User) => u.peran === "pembimbing" || u.peran === "admin";
 
