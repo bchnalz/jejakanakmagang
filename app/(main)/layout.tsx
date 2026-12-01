@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireActive } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 import { BottomNav } from "@/components/BottomNav";
+import { WhatsNew } from "@/components/WhatsNew";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         </Link>
       </header>
       <main className="px-5 lg:mx-auto lg:max-w-6xl lg:px-10 lg:pt-10">{children}</main>
+      <WhatsNew />
       <BottomNav peran={user.peran} myId={user.id} nama={user.nama} fotoUrl={user.foto_url} />
     </div>
   );
