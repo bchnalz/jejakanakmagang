@@ -281,6 +281,17 @@ input.field::-webkit-date-and-time-value {
   min-height: 1.25em;
 }
 
+/* iOS Safari zooms the whole page in when a field with text under 16px gets
+   focus, and the zoom also shifts the bottom tab bar and chat input. Keep every
+   editable field at 16px or more on touch screens, whatever its own class says. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
 @utility label {
   @apply mb-2 block text-xs font-semibold uppercase tracking-wide text-muted;
 }
