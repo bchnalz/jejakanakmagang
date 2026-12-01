@@ -7,13 +7,16 @@
   --color-teal-50: #e7f0f1;
   --color-salmon: #f98e6e;
   --color-salmon-600: #e8714f;
+  --color-salmon-700: #b4492a; /* coral for small text on light surfaces (5.3:1) */
   --color-mint: #cbf5ef;
   --color-mint-50: #e9fbf8;
   --color-cream: #f9fcfb;
   --color-blush: #ffcfd2;
   --color-ink: #0f2a2f;
   --color-muted: #5b7378;
+  --color-logo-teal: #164c58;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html,
@@ -24,6 +27,169 @@ body {
 
 body {
   -webkit-tap-highlight-color: transparent;
+  caret-color: var(--color-salmon-600);
+  accent-color: var(--color-teal);
+}
+
+::selection {
+  background: var(--color-mint);
+  color: var(--color-teal-700);
+}
+
+/* Keyboard focus that belongs to the palette (fields keep their own ring). */
+:where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-salmon-600);
+  outline-offset: 3px;
+}
+
+/* ---------- Motion: blur dissolve ----------
+   Content arrives out of focus and settles. No fill-mode "forwards": a
+   lingering filter would turn the wrapper into the containing block for
+   position:fixed children. */
+@keyframes dissolve-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes dissolve-out {
+  to {
+    opacity: 0;
+    filter: blur(16px);
+    transform: scale(1.04);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes step {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.page-dissolve {
+  animation: dissolve-in 420ms var(--ease-out-expo) backwards;
+}
+.skeleton-in {
+  /* Wait 120 ms so fast navigations never flash the skeleton. */
+  animation: dissolve-in 320ms 120ms var(--ease-out-expo) backwards, breathe 1.8s 440ms ease-in-out infinite;
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--color-logo-teal);
+}
+.splash img {
+  animation: dissolve-in 600ms var(--ease-out-expo) backwards;
+}
+.splash.is-leaving {
+  animation: dissolve-out 480ms var(--ease-out-expo) forwards;
+  pointer-events: none;
+}
+.splash-steps span {
+  animation: step 1.1s ease-in-out infinite;
+}
+.splash-steps span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.splash-steps span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+html[data-splash="off"] .splash {
+  display: none;
+}
+
+/* Content behind a running action drifts out of focus, then back. */
+.busy-dim {
+  transition:
+    opacity 300ms var(--ease-out-expo),
+    filter 300ms var(--ease-out-expo);
+}
+.busy-dim.is-busy {
+  opacity: 0.55;
+  filter: blur(1.5px);
+  pointer-events: none;
+}
+
+/* ---------- Mobile tab bar ---------- */
+.tab-pill {
+  transition:
+    background-color 360ms var(--ease-out-expo),
+    color 240ms ease;
+}
+.tab-label {
+  grid-template-columns: 0fr;
+  opacity: 0;
+  filter: blur(4px);
+  transition:
+    grid-template-columns 420ms var(--ease-out-expo),
+    opacity 220ms ease,
+    filter 300ms ease;
+}
+.tab-label[data-open] {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    grid-template-columns 420ms var(--ease-out-expo),
+    opacity 320ms 80ms ease,
+    filter 360ms 60ms var(--ease-out-expo);
+}
+
+@utility animate-dissolve {
+  animation: dissolve-in 320ms var(--ease-out-expo) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the state change (opacity), drop blur, scale and travel. */
+  .page-dissolve,
+  .animate-dissolve,
+  .splash img {
+    animation: fade-in 180ms ease-out backwards;
+  }
+  .skeleton-in {
+    animation: fade-in 180ms 120ms ease-out backwards;
+  }
+  .splash.is-leaving {
+    animation: fade-out 200ms ease-out forwards;
+  }
+  .busy-dim.is-busy {
+    filter: none;
+  }
+  .tab-label,
+  .tab-label[data-open] {
+    transition: opacity 160ms ease;
+    filter: none;
+  }
+  .splash-steps span {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 
 @utility card {
@@ -37,7 +203,7 @@ body {
   @apply btn bg-teal text-white hover:bg-teal-700;
 }
 @utility btn-accent {
-  @apply btn bg-salmon text-white hover:bg-salmon-600;
+  @apply btn bg-salmon text-ink hover:bg-salmon-600;
 }
 @utility btn-ghost {
   @apply btn bg-teal-50 text-teal hover:bg-mint;
@@ -47,7 +213,7 @@ body {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-teal/15 bg-white px-4 py-3 text-[15px] outline-none transition placeholder:text-muted/60 focus:border-teal focus:ring-4 focus:ring-mint;
+  @apply w-full rounded-xl border border-teal/15 bg-white px-4 py-3 text-[15px] outline-none transition placeholder:text-muted focus:border-teal focus:ring-4 focus:ring-mint;
 }
 @utility label {
   @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted;

@@ -98,7 +98,7 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
                 <th className="px-5 py-3 font-semibold">Anak magang</th>
                 <th className="px-3 py-3 font-semibold">Pembimbing</th>
                 {days.map((d) => (
-                  <th key={d} className={`px-1 py-3 text-center font-semibold ${d === now ? "text-salmon" : ""}`}>
+                  <th key={d} className={`px-1 py-3 text-center font-semibold ${d === now ? "text-salmon-700" : ""}`}>
                     <div>{hari(d).slice(0, 3)}</div>
                     <div className="text-[10px] font-normal text-mint/80">{tanggalPendek(d).split(" ")[0]}</div>
                   </th>

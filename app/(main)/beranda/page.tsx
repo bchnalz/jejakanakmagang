@@ -4,6 +4,7 @@ import { requireActive } from "@/lib/auth";
 import { hariMinggu, kegiatanMinggu } from "@/lib/data";
 import { isDate, mondayOf, today } from "@/lib/week";
 import { WeekView } from "@/components/WeekView";
+import { Portal } from "@/components/Portal";
 
 export const metadata = { title: "Beranda" };
 
@@ -19,12 +20,16 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
     <>
       <h1 className="mb-4 text-2xl font-extrabold text-teal lg:mb-6 lg:text-3xl">Halo, {user.nama.split(" ")[0]} 👋</h1>
       <WeekView owner={user} monday={monday} days={days} items={items} editable basePath="/beranda" />
+      {/* Room so the floating button never covers the last entry. */}
+      <div className="h-20 lg:hidden" aria-hidden="true" />
+      <Portal>
       <Link
         href={`/kegiatan/baru?tanggal=${today()}`}
-        className="fixed bottom-24 right-5 z-20 flex items-center gap-2 rounded-full bg-salmon px-5 py-4 font-bold text-white shadow-lg shadow-salmon/40 active:scale-95 md:right-[calc(50%-13rem)] lg:hidden"
+        className="animate-dissolve fixed bottom-[calc(76px+max(env(safe-area-inset-bottom),0.5rem))] right-5 z-20 flex items-center gap-2 rounded-full bg-salmon px-5 py-4 font-bold text-ink shadow-lg shadow-salmon/40 active:scale-95 md:right-[calc(50%-13rem)] lg:hidden"
       >
-        <span className="text-xl leading-none">+</span> Kegiatan
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Kegiatan
       </Link>
+      </Portal>
     </>
   );
 }

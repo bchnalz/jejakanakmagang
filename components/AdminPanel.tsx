@@ -19,7 +19,7 @@ export function Pendaftar({ users }: { users: U[] }) {
   return (
     <ul className="space-y-3">
       {users.map((u) => (
-        <li key={u.id} className="rounded-xl bg-mint-50 p-3">
+        <li key={u.id} className={`animate-dissolve busy-dim rounded-xl bg-mint-50 p-3 ${busy === u.id ? "is-busy" : ""}`}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="font-bold">{u.nama}</div>
@@ -129,7 +129,7 @@ export function KelolaStiker({ stiker }: { stiker: S[] }) {
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-2">
         {stiker.map((s) => (
-          <div key={s.id} className="relative aspect-square rounded-xl bg-mint-50 p-1">
+          <div key={s.id} className="animate-dissolve relative aspect-square rounded-xl bg-mint-50 p-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/api/stiker/${s.id}`} alt={s.nama} className="size-full object-contain" />
             <button
@@ -138,21 +138,21 @@ export function KelolaStiker({ stiker }: { stiker: S[] }) {
                 await fetch(`/api/admin/stiker/${s.id}`, { method: "DELETE" });
                 router.refresh();
               }}
-              className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-teal/80 text-[10px] text-white"
-              aria-label="Hapus stiker"
+              className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-teal/85 text-white"
+              aria-label={`Hapus stiker ${s.nama}`}
             >
-              ✕
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
           </div>
         ))}
       </div>
-      <label className={`btn-ghost w-full cursor-pointer ${busy ? "opacity-50" : ""}`}>
-        {busy ? "Mengunggah…" : "＋ Tambah stiker (PNG/WebP, bisa banyak sekaligus)"}
+      <label className={`btn-ghost w-full cursor-pointer busy-dim focus-within:ring-2 focus-within:ring-salmon-600 ${busy ? "is-busy" : ""}`}>
+        <span key={String(busy)} className="animate-dissolve">{busy ? "Mengunggah…" : "Tambah stiker (PNG/WebP, bisa banyak sekaligus)"}</span>
         <input
           type="file"
           accept="image/png,image/webp,image/gif"
           multiple
-          className="hidden"
+          className="sr-only"
           disabled={busy}
           onChange={async (e) => {
             const files = Array.from(e.target.files ?? []);
@@ -210,7 +210,9 @@ export function Pengaturan({ settings }: { settings: Settings }) {
           </select>
         </div>
       </div>
-      <button className="btn-primary w-full">{saved ? "Tersimpan ✓" : "Simpan pengaturan"}</button>
+      <button className="btn-primary w-full" aria-live="polite">
+        <span key={String(saved)} className="animate-dissolve">{saved ? "Tersimpan" : "Simpan pengaturan"}</span>
+      </button>
     </form>
   );
 }

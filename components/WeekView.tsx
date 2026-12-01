@@ -28,12 +28,12 @@ export function WeekView({
       <section className="card overflow-hidden lg:sticky lg:top-10">
         <div className="bg-teal px-5 pb-5 pt-4 text-white">
           <div className="flex items-center justify-between">
-            <Link href={`${basePath}?minggu=${addDays(monday, -7)}`} className="grid size-9 place-items-center rounded-full bg-white/10" aria-label="Minggu sebelumnya">‹</Link>
-            <div className="text-center">
+            <Link href={`${basePath}?minggu=${addDays(monday, -7)}`} className="grid size-10 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 active:scale-95" aria-label="Minggu sebelumnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></Link>
+            <div key={monday} className="animate-dissolve text-center">
               <div className="text-xs font-semibold uppercase tracking-widest text-mint/80">{ke && ke > 0 ? `Minggu ke-${ke}` : "Minggu"}</div>
               <div className="font-bold">{rentang(monday, days.length)}</div>
             </div>
-            <Link href={`${basePath}?minggu=${addDays(monday, 7)}`} className="grid size-9 place-items-center rounded-full bg-white/10" aria-label="Minggu berikutnya">›</Link>
+            <Link href={`${basePath}?minggu=${addDays(monday, 7)}`} className="grid size-10 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 active:scale-95" aria-label="Minggu berikutnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></Link>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <Stat n={`${filled}/${days.length}`} l="hari terisi" />
@@ -50,7 +50,7 @@ export function WeekView({
             return (
               <li key={d}>
                 <a href={`#hari-${d}`} className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-teal-50">
-                  <span className={d === now ? "font-bold text-salmon-600" : "font-semibold text-teal"}>
+                  <span className={d === now ? "font-bold text-salmon-700" : "font-semibold text-teal"}>
                     {hari(d)} <span className="font-normal text-muted">{tanggalPendek(d)}</span>
                   </span>
                   <span className={`chip ${n ? "bg-mint text-teal" : d < now ? "bg-blush text-teal-700" : "bg-cream text-muted"}`}>
@@ -63,7 +63,7 @@ export function WeekView({
         </ol>
       </section>
 
-      <div className="space-y-4">
+      <div key={monday} className="animate-dissolve space-y-4">
       {days.map((d) => {
         const list = items.filter((k) => k.tanggal === d);
         const isToday = d === now;
@@ -74,7 +74,7 @@ export function WeekView({
               <div>
                 <span className="font-bold text-teal">{hari(d)}</span>
                 <span className="ml-2 text-sm text-muted">{tanggalPendek(d)}</span>
-                {isToday && <span className="chip ml-2 bg-salmon text-white">Hari ini</span>}
+                {isToday && <span className="chip ml-2 bg-salmon text-ink">Hari ini</span>}
               </div>
               {editable && (
                 <Link href={`/kegiatan/baru?tanggal=${d}`} className="grid size-8 place-items-center rounded-full bg-teal-50 text-lg font-bold text-teal" aria-label={`Tambah kegiatan ${hari(d)}`}>+</Link>
@@ -93,7 +93,7 @@ export function WeekView({
                         {k.jam_mulai || k.jam_selesai ? `${k.jam_mulai || "?"}–${k.jam_selesai || "?"}` : "Jam tidak diisi"}
                         {k.kategori && <span className="chip ml-2 bg-white text-teal">{k.kategori}</span>}
                       </div>
-                      {editable && <Link href={`/kegiatan/${k.id}`} className="text-xs font-semibold text-salmon-600">Ubah</Link>}
+                      {editable && <Link href={`/kegiatan/${k.id}`} className="text-xs font-semibold text-salmon-700">Ubah</Link>}
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">{k.uraian}</p>
                     {k.fotos.length > 0 && (
