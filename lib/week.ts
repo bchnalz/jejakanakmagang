@@ -64,3 +64,39 @@ export function mingguKe(monday: string, tglMulai: string): number | null {
 export function rentang(monday: string, count: number) {
   return `${tanggalPendek(monday)} – ${tanggalPanjang(addDays(monday, count - 1))}`;
 }
+
+// ---------- Months ("YYYY-MM") ----------
+
+export function isBulan(b: string | null | undefined): b is string {
+  return !!b && /^\d{4}-(0[1-9]|1[0-2])$/.test(b);
+}
+
+/** First and last day of a month. */
+export function batasBulan(b: string): [string, string] {
+  const [y, m] = b.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [`${b}-01`, `${b}-${String(last).padStart(2, "0")}`];
+}
+
+export function namaBulan(b: string) {
+  const [y, m] = b.split("-").map(Number);
+  return `${BULAN[m - 1]} ${y}`;
+}
+
+export function geserBulan(b: string, n: number): string {
+  const [y, m] = b.split("-").map(Number);
+  const x = new Date(Date.UTC(y, m - 1 + n, 1));
+  return x.toISOString().slice(0, 7);
+}
+
+/** Every day from `from` to `to`, both included. */
+export function hariAntara(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/** 0 = Senin … 6 = Minggu */
+export function urutanHari(d: string) {
+  return (parse(d).getUTCDay() + 6) % 7;
+}

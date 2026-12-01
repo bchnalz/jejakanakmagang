@@ -23,9 +23,9 @@ export const viewport: Viewport = {
 };
 
 // Runs before first paint: skip the splash if this session already saw it, or
-// on the print page.
+// on the print page and the public library page.
 // Also keeps the browser's install offer, which can fire before React hydrates.
-const SPLASH_GATE = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__jamBip=e;dispatchEvent(new Event("jam:bip"))});try{if(sessionStorage.getItem("jam_splash")||location.pathname.indexOf("/cetak")===0)document.documentElement.dataset.splash="off"}catch(e){document.documentElement.dataset.splash="off"}`;
+const SPLASH_GATE = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__jamBip=e;dispatchEvent(new Event("jam:bip"))});try{if(sessionStorage.getItem("jam_splash")||location.pathname.indexOf("/cetak")===0||location.pathname.indexOf("/pustaka")===0)document.documentElement.dataset.splash="off"}catch(e){document.documentElement.dataset.splash="off"}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

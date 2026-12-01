@@ -23,6 +23,8 @@ export async function POST(req: Request, { params }: Ctx) {
       catatan_tinjau: aksi === "ditolak" ? catatan : "",
       ditinjau_oleh: user.id,
       ditinjau_pada: nowIso(),
+      // Taken down or sent back: also off the public page.
+      ...(aksi === "ditolak" ? { tampil_publik: "", publik_oleh: "", publik_pada: "" } : {}),
     });
     if (k.user_id !== user.id) {
       after(() =>

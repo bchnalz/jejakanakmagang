@@ -37,6 +37,8 @@ export const TABLES = {
     "id", "user_id", "judul", "jenis", "kategori", "angkatan", "ringkasan", "isi",
     "youtube_id", "status", "catatan_tinjau", "ditinjau_oleh", "ditinjau_pada",
     "persetujuan_pada", "dibuat_pada", "diubah_pada",
+    // Added later, at the END. Public page: the author's consent ("ya") and the admin's choice ("ya").
+    "izin_publik", "tampil_publik", "publik_oleh", "publik_pada",
   ],
   karya_gambar: ["id", "karya_id", "user_id", "drive_file_id", "urutan", "dibuat_pada"],
   // Mentor notes and "sudah dibaca" marks on one intern's day. No approval workflow:
@@ -338,6 +340,8 @@ export const DEFAULT_SETTINGS = {
   nama_instansi: "Nama Instansi",
   ukuran_kertas: "B5", // B5 | A4
   hari_kerja: "6", // 5 = Senin–Jumat, 6 = Senin–Sabtu
+  pustaka_publik: "0", // 1 = halaman publik /pustaka aktif (default mati)
+  pustaka_publik_index: "0", // 1 = boleh diindeks mesin pencari (default tidak)
   jam_pengingat: "16", // hour (WIB) for the daily reminder to interns; "" = off
   ringkasan_mingguan: "ya", // Monday-morning summary for mentors: ya | tidak
 } as const;
