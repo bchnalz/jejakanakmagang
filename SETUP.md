@@ -8,6 +8,7 @@ Yang dibutuhkan: akun Google pemilik (Drive-nya dipakai untuk foto), akun Vercel
 2. **APIs & Services → Library**: aktifkan **Google Drive API** dan **Google Sheets API**.
 3. **APIs & Services → OAuth consent screen**:
    - User type: **External**. Isi nama app (JAM) dan email.
+   - Branding: isi **App home page** `https://NAMA-APP.vercel.app`, **Privacy policy** `https://NAMA-APP.vercel.app/privacy`, dan **Authorized domains** `NAMA-APP.vercel.app` (ganti NAMA-APP dengan alamat Vercel-mu; isi tanpa `https://`).
    - Scopes: tambahkan `.../auth/drive.file`.
    - Setelah selesai, klik **Publish app** (status *In production*).
      Ini penting: kalau masih *Testing*, token akses kedaluwarsa tiap 7 hari dan upload foto berhenti.
