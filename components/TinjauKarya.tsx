@@ -55,7 +55,7 @@ export function AksiKarya({ id, status, bolehTinjau, bolehUbah }: { id: string; 
           {tolak && (
             <div className="animate-dissolve">
               <label className="label" htmlFor="catatan">Apa yang perlu diperbaiki?</label>
-              <textarea id="catatan" className="field min-h-24 text-sm" maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Contoh: wajah pelanggan terlihat di gambar kedua, mohon diburamkan." autoFocus />
+              <textarea id="catatan" className="field min-h-24" maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Contoh: wajah pelanggan terlihat di gambar kedua, mohon diburamkan." autoFocus />
             </div>
           )}
           <div className="flex flex-wrap gap-2">
