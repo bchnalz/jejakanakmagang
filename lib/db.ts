@@ -13,6 +13,8 @@ export const TABLES = {
     "id", "email", "nama", "peran", "pembimbing_id", "sekolah", "jurusan",
     "tgl_mulai", "tgl_selesai", "status", "foto_url", "didaftar_pada",
     "disetujui_oleh", "disetujui_pada",
+    // Added later, at the END so existing rows keep lining up.
+    "foto_drive_id",
   ],
   kegiatan: [
     "id", "user_id", "tanggal", "jam_mulai", "jam_selesai", "uraian",
@@ -243,6 +245,40 @@ export async function update<T extends Table>(
     });
     invalidate(table);
     return next;
+  });
+}
+
+/**
+ * Applies the same patch to every row that matches, with one read and one write
+ * (instead of one round trip per row). Returns how many rows changed.
+ */
+export async function updateWhere<T extends Table>(
+  table: T,
+  pred: (r: Row<T>) => boolean,
+  patch: Partial<Row<T>>,
+): Promise<number> {
+  if (DEMO) {
+    const rows = (demoStore()[table] as Row<T>[]).filter(pred);
+    rows.forEach((r) => Object.assign(r, patch));
+    return rows.length;
+  }
+  return serial(async () => {
+    const rows = await readSheet(table);
+    const data = rows.flatMap((r, i) =>
+      nonEmpty(r) && pred(r)
+        ? [{
+            range: `${table}!A${i + 2}:${colLetter(TABLES[table].length)}${i + 2}`,
+            values: [toValues(table, { ...r, ...patch } as Row<T>)],
+          }]
+        : [],
+    );
+    if (!data.length) return 0;
+    await getSheets().spreadsheets.values.batchUpdate({
+      spreadsheetId: env.sheetId,
+      requestBody: { valueInputOption: "RAW", data },
+    });
+    invalidate(table);
+    return data.length;
   });
 }
 

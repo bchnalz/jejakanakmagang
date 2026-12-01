@@ -13,3 +13,18 @@ export async function compressImage(file: File, maxSide = 1600, quality = 0.82):
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Gagal memproses foto"))), "image/jpeg", quality),
   );
 }
+
+/** Profile photo: centre-cropped to a square, at most `side` px, as JPEG. */
+export async function squareImage(file: File, side = 512, quality = 0.85): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions);
+  const s = Math.min(bitmap.width, bitmap.height);
+  const out = Math.min(side, s);
+  const canvas = document.createElement("canvas");
+  canvas.width = out;
+  canvas.height = out;
+  canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - s) / 2, (bitmap.height - s) / 2, s, s, 0, 0, out, out);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Gagal memproses foto"))), "image/jpeg", quality),
+  );
+}

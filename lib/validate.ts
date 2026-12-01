@@ -33,3 +33,36 @@ export function cleanKegiatan(b: Record<string, unknown>) {
     ruangan: satuBaris(b.ruangan, MAX_RUANGAN),
   };
 }
+
+/**
+ * Profile fields a person may change (also used by admins editing someone else).
+ * Only keys present in the body are returned, so a partial form leaves the rest alone.
+ * Interns need a school and a start date; the end date may not come before the start.
+ */
+export function cleanProfil(b: Record<string, unknown>, peran: string, current: { tgl_mulai: string; tgl_selesai: string }) {
+  const out: { nama?: string; sekolah?: string; jurusan?: string; tgl_mulai?: string; tgl_selesai?: string } = {};
+  if (b.nama !== undefined) {
+    out.nama = satuBaris(b.nama, 80);
+    if (!out.nama) throw new HttpError(400, "Nama wajib diisi");
+  }
+  if (peran === "magang") {
+    if (b.sekolah !== undefined) {
+      out.sekolah = satuBaris(b.sekolah, 120);
+      if (!out.sekolah) throw new HttpError(400, "Sekolah wajib diisi");
+    }
+    if (b.jurusan !== undefined) out.jurusan = satuBaris(b.jurusan, 120);
+    if (b.tgl_mulai !== undefined) {
+      if (!isDate(String(b.tgl_mulai))) throw new HttpError(400, "Tanggal mulai magang wajib diisi");
+      out.tgl_mulai = String(b.tgl_mulai);
+    }
+    if (b.tgl_selesai !== undefined) {
+      const v = String(b.tgl_selesai ?? "");
+      if (v && !isDate(v)) throw new HttpError(400, "Tanggal selesai tidak valid");
+      out.tgl_selesai = v;
+    }
+    const mulai = out.tgl_mulai ?? current.tgl_mulai;
+    const selesai = out.tgl_selesai ?? current.tgl_selesai;
+    if (mulai && selesai && selesai < mulai) throw new HttpError(400, "Tanggal selesai tidak boleh sebelum tanggal mulai");
+  }
+  return out;
+}

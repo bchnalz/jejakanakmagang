@@ -1,6 +1,7 @@
 import "server-only";
 import { all, getSettings, type Foto, type Kegiatan, type User } from "./db";
 import { addDays, weekDays } from "./week";
+import { HttpError } from "./auth";
 
 export type KegiatanLengkap = Kegiatan & { fotos: Foto[] };
 
@@ -66,4 +67,11 @@ export async function saranRuangan(userId: string, max = 8): Promise<string[]> {
   }
   [...hitung.values()].sort((a, b) => b.n - a.n).forEach((h) => add(h.nama));
   return out;
+}
+
+/** Returns the id if it belongs to an active mentor or admin, otherwise throws 400. */
+export async function cekPembimbing(id: string): Promise<string> {
+  const ok = (await daftarPembimbing()).some((p) => p.id === id);
+  if (!ok) throw new HttpError(400, "Pembimbing tidak ditemukan atau belum aktif");
+  return id;
 }
