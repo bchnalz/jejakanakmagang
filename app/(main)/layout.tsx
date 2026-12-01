@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { requireActive } from "@/lib/auth";
+import { Logo } from "@/components/Logo";
+import { BottomNav } from "@/components/BottomNav";
+
+export const dynamic = "force-dynamic";
+
+export default async function MainLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireActive();
+  return (
+    <div className="mx-auto min-h-dvh max-w-md pb-28">
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur">
+        <Link href="/"><Logo /></Link>
+        <Link href="/profil" className="flex items-center gap-2">
+          {user.foto_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.foto_url} alt="" className="size-9 rounded-full ring-2 ring-mint" referrerPolicy="no-referrer" />
+          ) : (
+            <span className="grid size-9 place-items-center rounded-full bg-mint font-bold text-teal">{user.nama[0]}</span>
+          )}
+        </Link>
+      </header>
+      <main className="px-5">{children}</main>
+      <BottomNav peran={user.peran} myId={user.id} />
+    </div>
+  );
+}
