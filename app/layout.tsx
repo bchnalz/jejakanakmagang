@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: "JAM · Jejak Anak Magang", template: "%s · JAM" },
   description: "Catat jejakmu tiap hari, cetak tiap minggu.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "JAM", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "JAM", statusBarStyle: "black-translucent" },
   icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
 };
 

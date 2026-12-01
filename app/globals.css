@@ -25,6 +25,36 @@ body {
   color: var(--color-ink);
 }
 
+/* The installed iPhone app uses a translucent status bar, so the web view
+   fills the whole screen. With the opaque ("default") status bar, iOS sizes
+   the viewport taller than what is visible (by the status bar's height) once
+   the page scrolls, which pushed every bottom-fixed bar (tab bar, chat input)
+   below the screen edge. Content now starts below the status bar, and a teal
+   strip keeps the status bar looking as before. */
+html {
+  overscroll-behavior-y: none;
+}
+body {
+  padding-top: env(safe-area-inset-top);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: env(safe-area-inset-top);
+  background: var(--color-teal);
+  pointer-events: none;
+}
+@media print {
+  body {
+    padding-top: 0;
+  }
+  body::before {
+    display: none;
+  }
+}
+
 body {
   -webkit-tap-highlight-color: transparent;
   caret-color: var(--color-salmon-600);

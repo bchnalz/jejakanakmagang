@@ -10,7 +10,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const user = await requireActive();
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-28 lg:max-w-none lg:pb-12 lg:pl-64">
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur lg:hidden">
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur lg:hidden">
         <Link href="/"><Logo /></Link>
         <Link href="/profil" className="flex items-center gap-2">
           {user.foto_url ? (
