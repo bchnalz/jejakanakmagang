@@ -57,6 +57,12 @@ export async function GET(req: Request) {
   if (!admins.includes(email)) {
     return fail(`Akun ${email} tidak ada di ADMIN_EMAILS. Login dengan akun admin, atau tambahkan email ini ke ADMIN_EMAILS di Vercel lalu redeploy.`);
   }
+  const granted = (tokens.scope ?? "").split(" ");
+  if (!granted.includes("https://www.googleapis.com/auth/drive.file")) {
+    return fail(
+      "Izin Google Drive belum diberikan. Di layar izin Google, centang kotak \"See, edit, create, and delete only the specific Google Drive files you use with this app\" (atau \"Pilih semua\"), lalu lanjutkan. Klik Kembali ke Setup dan ulangi Hubungkan Google Drive.",
+    );
+  }
   if (!tokens.refresh_token) {
     return fail("Google tidak memberi refresh token. Buka https://myaccount.google.com/permissions, hapus akses JAM, lalu ulangi setup.");
   }
