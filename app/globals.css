@@ -213,10 +213,28 @@ html[data-splash="off"] .splash {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-teal/15 bg-white px-4 py-3 text-[15px] outline-none transition placeholder:text-muted focus:border-teal focus:ring-4 focus:ring-mint;
+  @apply w-full rounded-xl border border-teal/15 bg-white px-4 py-3 text-base outline-none transition placeholder:text-muted focus:border-teal focus:ring-4 focus:ring-mint;
 }
+/* Native date/time inputs (iOS Safari especially) ignore padding and keep an
+   intrinsic min-width, so they overflow their column and touch neighbours. */
+input.field[type="date"],
+input.field[type="time"],
+input.field[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  min-height: 3rem;
+  display: block;
+  line-height: 1.25;
+}
+input.field::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+  min-height: 1.25em;
+}
+
 @utility label {
-  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted;
+  @apply mb-2 block text-xs font-semibold uppercase tracking-wide text-muted;
 }
 
 @utility chip {

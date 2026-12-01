@@ -62,12 +62,12 @@ export function RegisterForm({ nama, email, pembimbing }: { nama: string; email:
             <label className="label" htmlFor="jurusan">Jurusan</label>
             <input id="jurusan" name="jurusan" className="field" placeholder="Desain Komunikasi Visual" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="min-w-0">
               <label className="label" htmlFor="tgl_mulai">Mulai magang</label>
               <input id="tgl_mulai" name="tgl_mulai" type="date" className="field" required />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="label" htmlFor="tgl_selesai">Selesai</label>
               <input id="tgl_selesai" name="tgl_selesai" type="date" className="field" />
             </div>

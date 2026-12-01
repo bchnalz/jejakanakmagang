@@ -23,8 +23,7 @@ export function LogoFull({ size = 240, className = "" }: { size?: number; classN
 
 export function Logo() {
   return (
-    <div className="flex items-center gap-2.5">
-      <LogoMark size={38} />
+    <div className="flex items-center">
       <div className="leading-none">
         <div className="text-lg font-extrabold tracking-tight text-teal">JAM</div>
         <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Jejak Anak Magang</div>
