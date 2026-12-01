@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { User } from "@/lib/db";
 import type { KegiatanLengkap } from "@/lib/data";
-import { addDays, hari, mingguKe, rentang, tanggalPendek, today } from "@/lib/week";
+import { addDays, hari, mingguKe, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
 
 export function WeekView({
   owner,
@@ -20,6 +20,7 @@ export function WeekView({
 }) {
   const ke = mingguKe(monday, owner.tgl_mulai);
   const now = today();
+  const thisMonday = mondayOf(now);
   const filled = days.filter((d) => items.some((k) => k.tanggal === d)).length;
   const fotoCount = items.reduce((n, k) => n + k.fotos.length, 0);
 
@@ -27,13 +28,27 @@ export function WeekView({
     <div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[320px_minmax(0,1fr)]">
       <section className="card overflow-hidden lg:sticky lg:top-10">
         <div className="bg-teal px-5 pb-5 pt-4 text-white">
-          <div className="flex items-center justify-between">
-            <Link href={`${basePath}?minggu=${addDays(monday, -7)}`} className="grid size-10 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 active:scale-95" aria-label="Minggu sebelumnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></Link>
-            <div key={monday} className="animate-dissolve text-center">
+          {/* Label gets the full row width; the arrows sit together in one
+              compact control so they never crowd the date. */}
+          <div className="flex items-start justify-between gap-3">
+            <div key={monday} className="animate-dissolve min-w-0 pt-0.5">
               <div className="text-xs font-semibold uppercase tracking-widest text-mint/80">{ke && ke > 0 ? `Minggu ke-${ke}` : "Minggu"}</div>
-              <div className="font-bold">{rentang(monday, days.length)}</div>
+              <div className="mt-1 text-lg font-bold leading-snug">{rentang(monday, days.length)}</div>
+              {monday !== thisMonday && (
+                <Link href={`${basePath}?minggu=${thisMonday}`} className="mt-1.5 inline-block text-xs font-semibold text-mint underline underline-offset-2">
+                  Kembali ke minggu ini
+                </Link>
+              )}
             </div>
-            <Link href={`${basePath}?minggu=${addDays(monday, 7)}`} className="grid size-10 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 active:scale-95" aria-label="Minggu berikutnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></Link>
+            <div className="flex shrink-0 items-center rounded-full bg-white/10 p-0.5" role="group" aria-label="Pindah minggu">
+              <Link href={`${basePath}?minggu=${addDays(monday, -7)}`} className="grid h-9 w-10 place-items-center rounded-full transition hover:bg-white/15 active:scale-90" aria-label="Minggu sebelumnya">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+              </Link>
+              <span className="h-5 w-px bg-white/20" aria-hidden="true" />
+              <Link href={`${basePath}?minggu=${addDays(monday, 7)}`} className="grid h-9 w-10 place-items-center rounded-full transition hover:bg-white/15 active:scale-90" aria-label="Minggu berikutnya">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              </Link>
+            </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <Stat n={`${filled}/${days.length}`} l="hari terisi" />

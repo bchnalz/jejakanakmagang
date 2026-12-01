@@ -104,17 +104,17 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
 
   return (
     <form onSubmit={submit} className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6 lg:space-y-0">
-      <div className={`card space-y-4 p-5 lg:p-6 busy-dim ${busy ? "is-busy" : ""}`}>
+      <div className={`card space-y-5 p-5 lg:p-6 busy-dim ${busy ? "is-busy" : ""}`}>
         <div>
           <label className="label" htmlFor="tanggal">Tanggal</label>
           <input id="tanggal" type="date" className="field" value={f.tanggal} onChange={set("tanggal")} required />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="min-w-0">
             <label className="label" htmlFor="jam_mulai">Jam mulai</label>
             <input id="jam_mulai" type="time" className="field" value={f.jam_mulai} onChange={set("jam_mulai")} />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="label" htmlFor="jam_selesai">Jam selesai</label>
             <input id="jam_selesai" type="time" className="field" value={f.jam_selesai} onChange={set("jam_selesai")} />
           </div>
