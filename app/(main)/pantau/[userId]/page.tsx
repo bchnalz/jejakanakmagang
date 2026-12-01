@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireActive } from "@/lib/auth";
 import { find } from "@/lib/db";
 import { hariMinggu, kegiatanMinggu } from "@/lib/data";
+import { catatanMinggu } from "@/lib/catatan";
 import { isDate, mondayOf, today } from "@/lib/week";
 import { WeekView } from "@/components/WeekView";
 
@@ -15,13 +16,13 @@ export default async function PantauDetail({
   params: Promise<{ userId: string }>;
   searchParams: Promise<{ minggu?: string }>;
 }) {
-  await requireActive(["pembimbing", "admin"]);
+  const me = await requireActive(["pembimbing", "admin"]);
   const { userId } = await params;
   const { minggu } = await searchParams;
   const owner = await find("users", (u) => u.id === userId);
   if (!owner) notFound();
   const monday = mondayOf(isDate(minggu) ? minggu : today());
-  const items = await kegiatanMinggu(owner.id, monday);
+  const [items, catatan] = await Promise.all([kegiatanMinggu(owner.id, monday), catatanMinggu(owner.id, monday)]);
   const pembimbing = owner.pembimbing_id ? await find("users", (u) => u.id === owner.pembimbing_id) : undefined;
   const days = await hariMinggu(monday, items);
   return (
@@ -34,7 +35,10 @@ export default async function PantauDetail({
           <p className="text-xs text-muted lg:text-sm">Pembimbing: {pembimbing?.nama ?? "belum ditentukan"}</p>
         </div>
       </div>
-      <WeekView owner={owner} monday={monday} days={days} items={items} editable={false} basePath={`/pantau/${owner.id}`} />
+      <WeekView owner={owner} monday={monday} days={days} items={items} editable={false} basePath={`/pantau/${owner.id}`}
+        catatan={catatan}
+        viewer={{ id: me.id, admin: me.peran === "admin", bisaTulis: owner.peran === "magang" && owner.id !== me.id }}
+      />
     </>
   );
 }

@@ -6,6 +6,8 @@ type U = { id: string; nama: string; email: string; peran: string; status: strin
 type S = { id: string; nama: string };
 type Settings = { nama_instansi: string; ukuran_kertas: string; hari_kerja: string };
 
+const JAM = Array.from({ length: 15 }, (_, i) => String(7 + i)); // 07–21 WIB, matches vercel.json
+
 async function patchUser(id: string, body: Record<string, string>) {
   const r = await fetch(`/api/admin/users/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) alert((await r.json().catch(() => ({}))).error ?? "Gagal menyimpan");
@@ -328,6 +330,89 @@ export function Pengaturan({ settings }: { settings: Settings }) {
       </div>
       <button className="btn-primary w-full" aria-live="polite">
         <span key={String(saved)} className="animate-dissolve">{saved ? "Tersimpan" : "Simpan pengaturan"}</span>
+      </button>
+    </form>
+  );
+}
+
+function tglSingkat(d: string) {
+  if (!d) return "belum pernah";
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+export function PengaturanPengingat({
+  jam,
+  ringkasan,
+  terakhir,
+  saranSecret,
+  pushSiap,
+}: {
+  jam: string;
+  ringkasan: string;
+  terakhir: { pengingat: string; ringkasan: string };
+  saranSecret: string;
+  pushSiap: boolean;
+}) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(false);
+  const [salin, setSalin] = useState(false);
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const body = { jam_pengingat: f.get("jam_pengingat"), ringkasan_mingguan: f.get("ringkasan_mingguan") ? "ya" : "tidak" };
+        const r = await fetch("/api/admin/pengaturan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (r.ok) {
+          setSaved(true);
+          router.refresh();
+          setTimeout(() => setSaved(false), 2000);
+        }
+      }}
+    >
+      <div>
+        <label className="label" htmlFor="jam_pengingat">Pengingat isi kegiatan</label>
+        <select id="jam_pengingat" name="jam_pengingat" className="field" defaultValue={jam}>
+          <option value="">Mati</option>
+          {JAM.map((j) => <option key={j} value={j}>Pukul {j.padStart(2, "0")}.00 WIB</option>)}
+        </select>
+        <p className="mt-1 text-xs text-muted">Dikirim di hari kerja ke anak magang yang belum mengisi kegiatan hari itu, sekali sehari (bisa mundur sampai ±1 jam).</p>
+      </div>
+      <label className="flex items-start gap-3 rounded-xl bg-mint-50 p-3 text-sm">
+        <input type="checkbox" name="ringkasan_mingguan" defaultChecked={ringkasan === "ya"} className="mt-0.5 size-4 accent-teal" />
+        <span>
+          <span className="font-semibold text-teal">Ringkasan mingguan untuk pembimbing</span>
+          <span className="block text-xs text-muted">Senin pagi: siapa yang lengkap dan siapa yang belum minggu lalu.</span>
+        </span>
+      </label>
+      <p className="text-xs text-muted">
+        Terakhir: pengingat {tglSingkat(terakhir.pengingat)} · ringkasan minggu {tglSingkat(terakhir.ringkasan)}
+      </p>
+      {!pushSiap && <p className="rounded-xl bg-blush/60 p-3 text-xs text-teal-700">Notifikasi push belum disiapkan (kunci VAPID kosong), jadi pengingat belum bisa terkirim.</p>}
+      {saranSecret && (
+        <div className="rounded-xl bg-blush/60 p-3 text-xs text-teal-700">
+          <p className="font-semibold">Satu langkah lagi supaya pengingat jalan:</p>
+          <p className="mt-1">Di Vercel → Settings → Environment Variables, tambahkan <code className="font-mono">CRON_SECRET</code> dengan nilai di bawah, lalu Redeploy.</p>
+          <div className="mt-2 flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1.5 font-mono text-[11px] text-ink">{saranSecret}</code>
+            <button
+              type="button"
+              className="btn-ghost shrink-0 px-3 py-1.5 text-xs"
+              onClick={async () => {
+                await navigator.clipboard.writeText(saranSecret).catch(() => {});
+                setSalin(true);
+                setTimeout(() => setSalin(false), 1500);
+              }}
+            >
+              {salin ? "Tersalin" : "Salin"}
+            </button>
+          </div>
+        </div>
+      )}
+      <button className="btn-primary w-full" aria-live="polite">
+        <span key={String(saved)} className="animate-dissolve">{saved ? "Tersimpan" : "Simpan pengingat"}</span>
       </button>
     </form>
   );

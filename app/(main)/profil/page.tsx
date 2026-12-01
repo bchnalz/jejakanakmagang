@@ -2,6 +2,8 @@ import { requireActive } from "@/lib/auth";
 import { find } from "@/lib/db";
 import { PushToggle } from "@/components/PushToggle";
 import { LogoutButton } from "@/components/LogoutButton";
+import { NotifPilihan } from "@/components/NotifPilihan";
+import { jenisUntuk, mauNotif, NOTIF } from "@/lib/notif";
 import { FotoProfil, ProfilForm } from "@/components/ProfilForm";
 
 export const metadata = { title: "Profil" };
@@ -37,8 +39,11 @@ export default async function Profil() {
         />
       </section>
       <section className="card p-5">
-        <h2 className="mb-2 font-bold text-teal">Notifikasi chat</h2>
+        <h2 className="mb-2 font-bold text-teal">Notifikasi</h2>
         <PushToggle />
+        <NotifPilihan
+          items={jenisUntuk(u.peran).map((j) => ({ jenis: j, label: NOTIF[j].label, info: NOTIF[j].info, nyala: mauNotif(u, j) }))}
+        />
       </section>
       <section className="card p-5 text-sm">
         <h2 className="mb-2 font-bold text-teal">Pasang JAM di HP</h2>

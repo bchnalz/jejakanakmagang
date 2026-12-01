@@ -2,7 +2,10 @@ import { requireActive } from "@/lib/auth";
 import { all, getSettings } from "@/lib/db";
 import { daftarPembimbing } from "@/lib/data";
 import { LiveRefresh, RefreshButton } from "@/components/LiveRefresh";
-import { DaftarPengguna, KelolaStiker, Pendaftar, Pengaturan, PindahBimbingan } from "@/components/AdminPanel";
+import { randomBytes } from "node:crypto";
+import { DaftarPengguna, KelolaStiker, Pendaftar, Pengaturan, PengaturanPengingat, PindahBimbingan } from "@/components/AdminPanel";
+import { statusTerakhir } from "@/lib/pengingat";
+import { pushEnabled } from "@/lib/push";
 
 export const metadata = { title: "Admin" };
 
@@ -22,6 +25,9 @@ function Card({ title, badge, action, children }: { title: string; badge?: numbe
 export default async function Admin() {
   const me = await requireActive(["admin"]);
   const [users, stiker, settings, pembimbing] = await Promise.all([all("users"), all("stiker"), getSettings(), daftarPembimbing()]);
+  const terakhir = await statusTerakhir().catch(() => ({ pengingat: "", ringkasan: "" }));
+  // Shown only while CRON_SECRET is missing, as a ready-made value to paste into Vercel.
+  const saranSecret = process.env.CRON_SECRET ? "" : randomBytes(24).toString("base64url");
   const pick = (u: (typeof users)[number]) => ({
     id: u.id, nama: u.nama, email: u.email, peran: u.peran, status: u.status, sekolah: u.sekolah,
     jurusan: u.jurusan, pembimbing_id: u.pembimbing_id, tgl_mulai: u.tgl_mulai, tgl_selesai: u.tgl_selesai, didaftar_pada: u.didaftar_pada,
@@ -56,6 +62,15 @@ export default async function Admin() {
           </Card>
           <Card title="Pengaturan">
             <Pengaturan settings={settings} />
+          </Card>
+          <Card title="Pengingat & ringkasan">
+            <PengaturanPengingat
+              jam={settings.jam_pengingat}
+              ringkasan={settings.ringkasan_mingguan}
+              terakhir={terakhir}
+              saranSecret={saranSecret}
+              pushSiap={pushEnabled()}
+            />
           </Card>
         </div>
       </div>
