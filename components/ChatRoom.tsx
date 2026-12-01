@@ -1,4 +1,5 @@
 "use client";
+import { Portal } from "./Portal";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { READ_KEY } from "./BottomNav";
 import { PushToggle } from "./PushToggle";
@@ -120,7 +121,7 @@ export function ChatRoom({ myId }: { myId: string }) {
           const prev = msgs[i - 1];
           const showName = !mine && (showDay || prev?.user_id !== m.user_id);
           return (
-            <li key={m.id}>
+            <li key={m.id} className="animate-dissolve">
               {showDay && (
                 <div className="my-4 text-center">
                   <span className="chip bg-teal-50 text-muted">{day}</span>
@@ -131,7 +132,7 @@ export function ChatRoom({ myId }: { myId: string }) {
                   {showName && (
                     <div className="mb-0.5 ml-1 text-xs font-bold text-teal">
                       {p?.nama ?? "?"}
-                      {p && p.peran !== "magang" && <span className="ml-1 font-semibold text-salmon-600">· {p.peran}</span>}
+                      {p && p.peran !== "magang" && <span className="ml-1 font-semibold text-salmon-700">· {p.peran}</span>}
                     </div>
                   )}
                   {m.tipe === "stiker" ? (
@@ -151,9 +152,10 @@ export function ChatRoom({ myId }: { myId: string }) {
       </ul>
       <div ref={bottom} />
 
-      <div className="fixed inset-x-0 bottom-[68px] z-20 mx-auto max-w-md px-3 pb-2 lg:bottom-0 lg:left-64 lg:max-w-[53rem] lg:px-10 lg:pb-6">
+      <Portal>
+      <div className="animate-dissolve fixed inset-x-0 bottom-[calc(61px+max(env(safe-area-inset-bottom),0.5rem))] z-20 mx-auto max-w-md px-3 pb-2 lg:bottom-0 lg:left-64 lg:max-w-[53rem] lg:px-10 lg:pb-6">
         {panel && (
-          <div className="card mb-2 max-h-64 overflow-y-auto p-3">
+          <div className="card animate-dissolve mb-2 max-h-64 overflow-y-auto p-3">
             {stiker === null && <p className="text-center text-sm text-muted">Memuat stiker…</p>}
             {stiker?.length === 0 && <p className="text-center text-sm text-muted">Belum ada stiker. Admin bisa menambahkannya di menu Admin.</p>}
             <div className="grid grid-cols-4 gap-2 lg:grid-cols-6">
@@ -176,8 +178,8 @@ export function ChatRoom({ myId }: { myId: string }) {
           }}
           className="flex items-end gap-2 rounded-[28px] bg-white p-1.5 shadow-lg ring-1 ring-teal/10"
         >
-          <button type="button" onClick={openPanel} className={`grid size-10 shrink-0 place-items-center rounded-full text-xl ${panel ? "bg-salmon text-white" : "bg-mint"}`} aria-label="Stiker">
-            ☺
+          <button type="button" onClick={openPanel} className={`grid size-10 shrink-0 place-items-center rounded-full text-xl ${panel ? "bg-salmon text-ink" : "bg-mint"}`} aria-label="Stiker">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" /><path d="M9 9.5h.01M15 9.5h.01" strokeWidth="3" /></svg>
           </button>
           <textarea
             value={text}
@@ -197,6 +199,7 @@ export function ChatRoom({ myId }: { myId: string }) {
           </button>
         </form>
       </div>
+      </Portal>
     </div>
   );
 }

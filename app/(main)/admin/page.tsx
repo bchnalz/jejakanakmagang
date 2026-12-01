@@ -10,7 +10,7 @@ function Card({ title, badge, children }: { title: string; badge?: number; child
     <section className="card p-5 lg:p-6">
       <h2 className="mb-3 flex items-center gap-2 font-bold text-teal">
         {title}
-        {!!badge && <span className="chip bg-salmon text-white">{badge}</span>}
+        {!!badge && <span className="chip bg-salmon text-ink">{badge}</span>}
       </h2>
       {children}
     </section>

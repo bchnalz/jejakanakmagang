@@ -73,7 +73,7 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
         <Link href="/" className="px-2"><Logo /></Link>
         {peran !== "pembimbing" && (
           <Link href="/kegiatan/baru" className="btn-accent mt-8 w-full shadow-lg shadow-salmon/30">
-            <span className="text-lg leading-none">+</span> Kegiatan baru
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Kegiatan baru
           </Link>
         )}
         <ul className={`${peran !== "pembimbing" ? "mt-6" : "mt-10"} space-y-1`}>
@@ -88,7 +88,7 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
                   <Icon d={it.icon} size={20} />
                   <span className="flex-1">{it.label}</span>
                   {it.href === "/chat" && unread > 0 && (
-                    <span className="min-w-6 rounded-full bg-salmon px-1.5 text-center text-[11px] leading-6 text-white">{badge}</span>
+                    <span className="min-w-6 rounded-full bg-salmon px-1.5 text-center text-[11px] font-bold leading-6 text-ink">{badge}</span>
                   )}
                 </Link>
               </li>
@@ -109,20 +109,34 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
         </Link>
       </aside>
 
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-teal/10 bg-white/95 backdrop-blur lg:hidden print:hidden">
-        <ul className="mx-auto flex max-w-md">
+      {/* Mobile tab bar: icon-only tabs, the active one expands into a pill
+          that reveals its label (label width animates via grid 0fr -> 1fr). */}
+      <nav aria-label="Navigasi utama" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-teal/10 bg-white/95 backdrop-blur lg:hidden print:hidden">
+        <ul className="mx-auto flex max-w-md items-center justify-around px-3 pt-2">
           {items.map((it) => {
             const active = isActive(it.href);
+            const showBadge = it.href === "/chat" && unread > 0;
             return (
-              <li key={it.href} className="flex-1">
-                <Link href={it.href} className={`relative flex flex-col items-center gap-1 pb-1 pt-2.5 text-[11px] font-semibold ${active ? "text-teal" : "text-muted"}`}>
-                  <span className={`grid h-8 w-14 place-items-center rounded-full transition ${active ? "bg-mint" : ""}`}>
+              <li key={it.href}>
+                <Link
+                  href={it.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`tab-pill group flex h-11 items-center rounded-full px-3.5 ${active ? "bg-mint text-teal" : "text-muted hover:text-teal"}`}
+                >
+                  <span className="relative grid place-items-center transition-transform duration-150 group-active:scale-90">
                     <Icon d={it.icon} />
+                    {showBadge && (
+                      <span className="absolute -right-2 -top-1.5 min-w-[18px] rounded-full bg-salmon px-1 text-center text-[10px] font-bold leading-[18px] text-ink ring-2 ring-white">
+                        {badge}
+                        <span className="sr-only"> pesan belum dibaca</span>
+                      </span>
+                    )}
                   </span>
-                  {it.label}
-                  {it.href === "/chat" && unread > 0 && (
-                    <span className="absolute left-1/2 top-1.5 ml-2 min-w-5 rounded-full bg-salmon px-1.5 text-center text-[10px] leading-5 text-white">{badge}</span>
-                  )}
+                  <span className="tab-label grid" data-open={active || undefined}>
+                    <span className="min-w-0 overflow-hidden whitespace-nowrap">
+                      <span className="block pl-2 text-sm font-bold">{it.label}</span>
+                    </span>
+                  </span>
                 </Link>
               </li>
             );

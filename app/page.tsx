@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getMe } from "@/lib/auth";
 import { isConfigured } from "@/lib/config";
 import { daftarPembimbing } from "@/lib/data";
-import { Logo, LogoMark } from "@/components/Logo";
+import { Logo, LogoFull } from "@/components/Logo";
 import { GoogleButton } from "@/components/GoogleButton";
 import { RegisterForm } from "@/components/RegisterForm";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -28,8 +28,8 @@ export default async function Home() {
     return (
       <Shell wide>
         <section className="card overflow-hidden lg:grid lg:grid-cols-[1.1fr_1fr]">
-          <div className="bg-teal px-6 pb-8 pt-10 text-center text-white lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-16 lg:text-left">
-            <div className="mx-auto mb-5 w-fit lg:mx-0 lg:mb-8"><LogoMark size={76} /></div>
+          <div className="bg-logo-teal px-6 pb-8 pt-4 text-center text-white lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-12 lg:text-left">
+            <LogoFull size={220} className="mx-auto -mb-2 animate-dissolve lg:mx-0 lg:-ml-4 lg:size-64!" />
             <h1 className="text-2xl font-extrabold leading-tight lg:text-[2rem]">Catat jejakmu tiap hari,<br />cetak tiap minggu.</h1>
             <p className="mx-auto mt-3 max-w-xs text-sm text-mint/90 lg:mx-0 lg:mt-5 lg:max-w-sm lg:text-base">
               Tulis kegiatan magang dan foto langsung dari HP. Tiap minggu tinggal cetak, jepret di buku, lalu minta tanda tangan.
@@ -43,7 +43,7 @@ export default async function Home() {
                 ["3", "Cetak laporan mingguan, jepret ke buku"],
               ].map(([n, t]) => (
                 <li key={n} className="flex items-center gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-salmon text-xs font-bold text-white">{n}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-salmon text-xs font-bold text-ink">{n}</span>
                   <span className="font-medium">{t}</span>
                 </li>
               ))}
@@ -72,9 +72,11 @@ export default async function Home() {
   const ditolak = me.user.status === "ditolak" || me.user.status === "nonaktif";
   return (
     <Shell>
-      <section className="card p-7 text-center">
-        <div className={`mx-auto mb-4 grid size-16 place-items-center rounded-full text-3xl ${ditolak ? "bg-blush" : "bg-mint"}`}>
-          {ditolak ? "✕" : "⏳"}
+      <section className="card animate-dissolve p-7 text-center">
+        <div className={`mx-auto mb-4 grid size-16 place-items-center rounded-full ${ditolak ? "bg-blush text-teal-700" : "bg-mint text-teal"}`}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {ditolak ? <path d="M6 6l12 12M18 6 6 18" /> : <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}
+          </svg>
         </div>
         <h1 className="text-xl font-bold text-teal">{ditolak ? "Akun tidak aktif" : "Menunggu konfirmasi"}</h1>
         <p className="mt-2 text-sm text-muted">

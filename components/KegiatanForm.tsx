@@ -104,7 +104,7 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
 
   return (
     <form onSubmit={submit} className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6 lg:space-y-0">
-      <div className="card space-y-4 p-5 lg:p-6">
+      <div className={`card space-y-4 p-5 lg:p-6 busy-dim ${busy ? "is-busy" : ""}`}>
         <div>
           <label className="label" htmlFor="tanggal">Tanggal</label>
           <input id="tanggal" type="date" className="field" value={f.tanggal} onChange={set("tanggal")} required />
@@ -155,27 +155,27 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
         </div>
         <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
           {fotoLama.map((p) => (
-            <div key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-mint-50">
+            <div key={p.id} className="animate-dissolve relative aspect-square overflow-hidden rounded-xl bg-mint-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/foto/${p.id}`} alt="" className="size-full object-cover" />
-              <button type="button" onClick={() => hapusFoto(p.id)} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-teal/80 text-xs text-white" aria-label="Hapus foto">✕</button>
+              <button type="button" onClick={() => hapusFoto(p.id)} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-teal/85 text-white" aria-label="Hapus foto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
             </div>
           ))}
           {previews.map((src, i) => (
-            <div key={src} className="relative aspect-square overflow-hidden rounded-xl bg-mint-50">
+            <div key={src} className="animate-dissolve relative aspect-square overflow-hidden rounded-xl bg-mint-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" className="size-full object-cover" />
-              <button type="button" onClick={() => setBaru((x) => x.filter((_, j) => j !== i))} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-teal/80 text-xs text-white" aria-label="Batalkan foto">✕</button>
+              <button type="button" onClick={() => setBaru((x) => x.filter((_, j) => j !== i))} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-teal/85 text-white" aria-label="Batalkan foto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
             </div>
           ))}
           {sisa > 0 && (
-            <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-teal/25 text-center text-teal">
-              <span className="text-2xl leading-none">＋<span className="block text-[10px] font-semibold">Foto</span></span>
+            <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-teal/25 text-center text-teal transition hover:bg-mint-50 focus-within:border-salmon-600 focus-within:bg-mint-50">
+              <span className="grid justify-items-center gap-0.5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span className="text-[10px] font-semibold">Foto</span></span>
               <input
                 type="file"
                 accept="image/*"
                 multiple
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []).slice(0, sisa);
                   setBaru((x) => [...x, ...files]);
@@ -188,13 +188,15 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
         <p className="text-xs text-muted">Maksimal {MAX_FOTO} foto. Foto diperkecil otomatis sebelum diunggah.</p>
       </div>
 
-      {error && <p className="rounded-xl bg-blush px-4 py-3 text-sm font-medium text-teal-700">{error}</p>}
+      {error && <p role="alert" className="animate-dissolve rounded-xl bg-blush px-4 py-3 text-sm font-medium text-teal-700">{error}</p>}
 
       <div className="flex gap-2">
         {!isNew && (
           <button type="button" className="btn-danger" onClick={hapusKegiatan} disabled={!!busy}>Hapus</button>
         )}
-        <button className="btn-primary flex-1" disabled={!!busy}>{busy || "Simpan"}</button>
+        <button className="btn-primary flex-1" disabled={!!busy} aria-live="polite">
+          <span key={busy || "idle"} className="animate-dissolve">{busy || "Simpan"}</span>
+        </button>
       </div>
       </div>
     </form>
