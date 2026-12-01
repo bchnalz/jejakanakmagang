@@ -13,6 +13,15 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01d",
+    tanggal: "1 Desember 2026",
+    judul: "Layar tidak lagi membesar saat mengetik",
+    poin: [
+      "Di iPhone, layar tidak lagi otomatis membesar saat kamu mengetuk kolom tulis pesan, pencarian, atau isian lain.",
+      "Karena itu, menu bawah dan kolom pesan di Chat tetap di tempatnya saat kamu mengetik.",
+    ],
+  },
+  {
     id: "2026-12-01g",
     tanggal: "1 Desember 2026",
     judul: "Perpustakaan karya anak magang",
