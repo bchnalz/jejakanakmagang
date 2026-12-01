@@ -26,7 +26,7 @@ export const READ_KEY = "jam_chat_read";
 
 // Mobile: bottom tab bar. Desktop (lg+): fixed sidebar. One component so the
 // unread-chat poller runs once.
-export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: string; myId: string; nama?: string; fotoUrl?: string }) {
+export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0 }: { peran: string; myId: string; nama?: string; fotoUrl?: string; menunggu?: number }) {
   const path = usePathname();
   const [unread, setUnread] = useState(0);
 
@@ -65,7 +65,10 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
   ];
 
   const isActive = (href: string) => path === href || path.startsWith(href + "/");
-  const badge = unread > 99 ? "99+" : String(unread);
+  // Badge per tab: unread chat messages, and (admin) accounts waiting for approval.
+  const counts: Record<string, number> = { "/chat": unread, "/admin": menunggu };
+  const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
+  const badgeLabel: Record<string, string> = { "/chat": "pesan belum dibaca", "/admin": "pendaftar menunggu" };
 
   return (
     <>
@@ -87,8 +90,11 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
                 >
                   <Icon d={it.icon} size={20} />
                   <span className="flex-1">{it.label}</span>
-                  {it.href === "/chat" && unread > 0 && (
-                    <span className="min-w-6 rounded-full bg-salmon px-1.5 text-center text-[11px] font-bold leading-6 text-ink">{badge}</span>
+                  {(counts[it.href] ?? 0) > 0 && (
+                    <span className="min-w-6 rounded-full bg-salmon px-1.5 text-center text-[11px] font-bold leading-6 text-ink">
+                      {badgeText(counts[it.href])}
+                      <span className="sr-only"> {badgeLabel[it.href]}</span>
+                    </span>
                   )}
                 </Link>
               </li>
@@ -115,7 +121,7 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
         <ul className="mx-auto flex max-w-md items-center justify-around px-3 pt-2">
           {items.map((it) => {
             const active = isActive(it.href);
-            const showBadge = it.href === "/chat" && unread > 0;
+            const count = counts[it.href] ?? 0;
             return (
               <li key={it.href}>
                 <Link
@@ -125,10 +131,10 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "" }: { peran: str
                 >
                   <span className="relative grid place-items-center transition-transform duration-150 group-active:scale-90">
                     <Icon d={it.icon} />
-                    {showBadge && (
+                    {count > 0 && (
                       <span className="absolute -right-2 -top-1.5 min-w-[18px] rounded-full bg-salmon px-1 text-center text-[10px] font-bold leading-[18px] text-ink ring-2 ring-white">
-                        {badge}
-                        <span className="sr-only"> pesan belum dibaca</span>
+                        {badgeText(count)}
+                        <span className="sr-only"> {badgeLabel[it.href]}</span>
                       </span>
                     )}
                   </span>

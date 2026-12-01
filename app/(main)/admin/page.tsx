@@ -1,16 +1,18 @@
 import { requireActive } from "@/lib/auth";
 import { all, getSettings } from "@/lib/db";
 import { daftarPembimbing } from "@/lib/data";
+import { LiveRefresh, RefreshButton } from "@/components/LiveRefresh";
 import { DaftarPengguna, KelolaStiker, Pendaftar, Pengaturan } from "@/components/AdminPanel";
 
 export const metadata = { title: "Admin" };
 
-function Card({ title, badge, children }: { title: string; badge?: number; children: React.ReactNode }) {
+function Card({ title, badge, action, children }: { title: string; badge?: number; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="card p-5 lg:p-6">
       <h2 className="mb-3 flex items-center gap-2 font-bold text-teal">
         {title}
         {!!badge && <span className="chip bg-salmon text-ink">{badge}</span>}
+        {action}
       </h2>
       {children}
     </section>
@@ -29,10 +31,12 @@ export default async function Admin() {
 
   return (
     <div className="space-y-4 lg:space-y-6">
+      {/* New sign-ups appear without a manual reload: every 30 s while this page is open (the layout already refreshes on resume). */}
+      <LiveRefresh everyMs={30000} onResume={false} />
       <h1 className="text-2xl font-extrabold text-teal lg:text-3xl">Admin</h1>
       <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-4 lg:space-y-6">
-          <Card title="Pendaftar baru" badge={menunggu.length}>
+          <Card title="Pendaftar baru" badge={menunggu.length} action={<RefreshButton />}>
             <Pendaftar users={menunggu} />
           </Card>
           <Card title={`Pengguna (${lain.length})`}>

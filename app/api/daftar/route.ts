@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getMe, handle, HttpError } from "@/lib/auth";
-import { find, insert, newId, nowIso } from "@/lib/db";
+import { all, find, insert, newId, nowIso } from "@/lib/db";
+import { pushToUsers } from "@/lib/push";
 import { env } from "@/lib/env";
 import { isDate } from "@/lib/week";
 
@@ -40,6 +41,16 @@ export async function POST(req: Request) {
       disetujui_oleh: isAdmin ? "otomatis" : "",
       disetujui_pada: isAdmin ? nowIso() : "",
     });
+    if (user.status === "menunggu") {
+      // Let the admins know someone is waiting for approval.
+      after(async () => {
+        const admins = (await all("users")).filter((u) => u.peran === "admin" && u.status === "aktif").map((u) => u.id);
+        await pushToUsers(
+          { title: "Pendaftar baru di JAM", body: `${nama} (${peran}) menunggu persetujuan.`, url: "/admin", tag: "jam-daftar" },
+          admins,
+        );
+      });
+    }
     return NextResponse.json({ ok: true, status: user.status });
   });
 }
