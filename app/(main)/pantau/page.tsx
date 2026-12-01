@@ -4,6 +4,8 @@ import { all, getSettings } from "@/lib/db";
 import { rekapMinggu } from "@/lib/pengingat";
 import { daftarMagang, hariMinggu } from "@/lib/data";
 import { addDays, hari, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
+import { angkatanOf } from "@/lib/laporan";
+import { EksporAngkatan } from "@/components/EksporAngkatan";
 
 export const metadata = { title: "Pantau" };
 
@@ -32,6 +34,8 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
     };
   });
   const sudah = rows.filter((r) => r.hariIni).length;
+  // Cohorts for the export: every intern ever approved, newest year first.
+  const daftarAngkatan = [...new Set(users.filter((u) => u.peran === "magang" && u.status !== "menunggu" && u.status !== "ditolak").map(angkatanOf).filter(Boolean))].sort().reverse();
   // In-app copy of the Monday summary: last week's working days per intern.
   const nHari = settings.hari_kerja === "5" ? 5 : 6;
   const mingguLalu = addDays(monday, -7);
@@ -188,6 +192,7 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
           )}
         </section>
       )}
+      <EksporAngkatan angkatan={daftarAngkatan} punyaBimbingan={punyaBimbingan} minggu={now} bulan={now.slice(0, 7)} />
     </>
   );
 }

@@ -77,7 +77,7 @@ export function InstallPrompt() {
     else snooze();
   }
 
-  if (mode === "none" || !ready || updateShown || path.startsWith("/cetak") || path.startsWith("/setup")) return null;
+  if (mode === "none" || !ready || updateShown || path.startsWith("/cetak") || path.startsWith("/setup") || path.startsWith("/pustaka")) return null;
   return (
     <Portal>
       <div

@@ -4,34 +4,69 @@ import { requireActive, isStaff } from "@/lib/auth";
 import { daftarKarya } from "@/lib/karya";
 import { KaryaKartu } from "@/components/KaryaKartu";
 import { PustakaFilter } from "@/components/PustakaFilter";
+import { cuplikan, pecahKueri, skor } from "@/lib/cari";
+import { getSettings } from "@/lib/db";
 
 export const metadata = { title: "Perpustakaan" };
 
-type SP = { lihat?: string; q?: string; jenis?: string; kategori?: string; angkatan?: string };
-
-const lower = (s: string) => s.toLocaleLowerCase("id-ID");
+type SP = { lihat?: string; q?: string; jenis?: string; kategori?: string; angkatan?: string; urut?: string };
 
 export default async function Perpustakaan({ searchParams }: { searchParams: Promise<SP> }) {
   const me = await requireActive();
   const sp = await searchParams;
   const staff = isStaff(me);
-  const semua = await daftarKarya();
+  const [semua, settings] = await Promise.all([daftarKarya(), getSettings()]);
   const terbit = semua.filter((k) => k.status === "terbit");
   const milikku = semua.filter((k) => k.user_id === me.id);
   const antre = staff ? semua.filter((k) => k.status === "menunggu") : [];
   const lihat = sp.lihat === "saya" ? "saya" : sp.lihat === "tinjau" && staff ? "tinjau" : "semua";
   const sumber = lihat === "saya" ? milikku : lihat === "tinjau" ? antre : terbit;
 
-  const q = lower(String(sp.q ?? "").trim()).slice(0, 100);
-  const list = sumber.filter(
-    (k) =>
-      (!sp.jenis || k.jenis === sp.jenis) &&
-      (!sp.kategori || k.kategori === sp.kategori) &&
-      (!sp.angkatan || k.angkatan === sp.angkatan) &&
-      (!q || lower(`${k.judul} ${k.ringkasan} ${k.isi} ${k.penulis} ${k.kategori}`).includes(q)),
-  );
+  const qs = String(sp.q ?? "").trim().slice(0, 200);
+  const kueri = pecahKueri(qs);
+  const adaKueri = kueri.cari.length + kueri.kecuali.length > 0;
+  const urut = sp.urut === "baru" || sp.urut === "lama" || sp.urut === "judul" ? sp.urut : adaKueri ? "cocok" : "baru";
+  const waktu = (k: (typeof semua)[number]) => k.ditinjau_pada || k.dibuat_pada;
+  const list = sumber
+    .filter(
+      (k) =>
+        (!sp.jenis || k.jenis === sp.jenis) &&
+        (!sp.kategori || k.kategori === sp.kategori) &&
+        (!sp.angkatan || k.angkatan === sp.angkatan),
+    )
+    .map((k) => ({
+      ...k,
+      skor: adaKueri
+        ? skor(
+            [
+              { teks: k.judul, bobot: 6 },
+              { teks: `${k.kategori} ${k.jenis}`, bobot: 3 },
+              { teks: k.penulis, bobot: 3 },
+              { teks: k.ringkasan, bobot: 2 },
+              { teks: k.isi, bobot: 1 },
+            ],
+            kueri,
+          )
+        : 1,
+    }))
+    .filter((k) => k.skor > 0)
+    .sort((a, b) =>
+      urut === "cocok"
+        ? b.skor - a.skor || waktu(b).localeCompare(waktu(a))
+        : urut === "lama"
+          ? waktu(a).localeCompare(waktu(b))
+          : urut === "judul"
+            ? a.judul.localeCompare(b.judul, "id")
+            : waktu(b).localeCompare(waktu(a)),
+    )
+    .map((k) => ({
+      ...k,
+      // With a search, show where the words were found instead of the summary.
+      cuplikan: kueri.cari.length ? cuplikan(k.ringkasan, kueri.cari, 140) ?? cuplikan(k.isi, kueri.cari, 140) : null,
+    }));
   const angkatan = [...new Set(terbit.map((k) => k.angkatan).filter(Boolean))].sort().reverse();
-  const tersaring = !!(q || sp.jenis || sp.kategori || sp.angkatan);
+  const tersaring = !!(adaKueri || sp.jenis || sp.kategori || sp.angkatan);
+  const publik = settings.pustaka_publik === "1";
 
   const tabs = [
     { id: "semua", label: "Semua", n: terbit.length },
@@ -67,15 +102,28 @@ export default async function Perpustakaan({ searchParams }: { searchParams: Pro
         ))}
       </nav>
 
+      {publik && staff && (
+        <p className="rounded-2xl bg-mint-50 px-4 py-3 text-sm text-teal">
+          Halaman publik sedang aktif: <Link href="/pustaka" target="_blank" className="font-semibold underline underline-offset-2">lihat /pustaka</Link>. Admin bisa mematikannya di Admin → Pengaturan.
+        </p>
+      )}
+
       <Suspense>
-        <PustakaFilter angkatan={angkatan} />
+        <PustakaFilter angkatan={angkatan} adaKueri={adaKueri} />
       </Suspense>
+
+      {tersaring && (
+        <p className="text-sm text-muted" role="status">
+          <span className="font-bold text-teal">{list.length}</span> karya ditemukan
+          {qs && <> untuk <span className="font-semibold text-ink">&ldquo;{qs}&rdquo;</span></>}
+        </p>
+      )}
 
       {list.length ? (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((k) => (
             <li key={k.id} className="animate-dissolve">
-              <KaryaKartu k={k} />
+              <KaryaKartu k={k} cuplikan={k.cuplikan} publik={publik && k.tampil_publik === "ya" && k.status === "terbit"} />
             </li>
           ))}
         </ul>

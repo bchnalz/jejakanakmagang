@@ -13,6 +13,18 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01j",
+    tanggal: "1 Desember 2026",
+    judul: "Laporan PDF dan pencarian Perpustakaan",
+    poin: [
+      "Laporan bisa disimpan sebagai PDF: buka \"Cetak / PDF minggu ini\", ketuk \"Cetak / Unduh PDF\", lalu pilih \"Simpan sebagai PDF\". Nama berkasnya sudah otomatis.",
+      "Ada laporan bulanan juga (tombol \"Bulanan\"), lengkap dengan foto. Foto bisa disertakan atau tidak.",
+      "Pembimbing dan admin bisa mengekspor laporan satu angkatan sekaligus dari halaman Pantau: satu berkas berisi rekap dan laporan setiap anak magang.",
+      "Pencarian Perpustakaan lebih pintar: hasil paling cocok di atas, kata yang dicari disorot, bisa pakai \"frasa\" dan -kata untuk mengecualikan, dan bisa diurutkan.",
+      "Admin bisa menyalakan halaman publik Perpustakaan untuk karya terpilih (awalnya mati). Karya hanya tampil kalau pembuatnya mengizinkan, dan tanpa nama pembuat.",
+    ],
+  },
+  {
     id: "2026-12-01i",
     tanggal: "1 Desember 2026",
     judul: "Pengingat harian dan catatan pembimbing",

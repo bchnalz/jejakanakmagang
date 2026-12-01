@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isYoutubeId, STATUS_LABEL, youtubeThumb } from "@/lib/pustaka";
+import type { Potongan } from "@/lib/cari";
 
 export type Kartu = {
   id: string; judul: string; jenis: string; kategori: string; angkatan: string; ringkasan: string;
@@ -25,14 +26,23 @@ const STATUS_WARNA: Record<string, string> = {
   ditolak: "bg-blush text-teal-700",
 };
 
-export function KaryaKartu({ k }: { k: Kartu }) {
+/** Text with the search words highlighted. Plain React text: nothing is parsed as HTML. */
+export function Sorot({ p }: { p: Potongan }) {
+  return (
+    <>
+      {p.map((x, i) => (x.kena ? <mark key={i} className="rounded bg-salmon/35 px-0.5 text-ink">{x.t}</mark> : x.t))}
+    </>
+  );
+}
+
+export function KaryaKartu({ k, cuplikan, publik, href }: { k: Kartu; cuplikan?: Potongan | null; publik?: boolean; href?: string }) {
   const cover = !!(k.sampul || k.youtube_id);
   return (
-    <Link href={`/perpustakaan/${k.id}`} className="card group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
+    <Link href={href ?? `/perpustakaan/${k.id}`} className="card group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
       <div className="relative aspect-[16/10] overflow-hidden bg-teal-50">
         {k.sampul ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/karya-gambar/${k.sampul}`} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+          <img src={href ? `/api/pustaka/gambar/${k.sampul}` : `/api/karya-gambar/${k.sampul}`} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         ) : isYoutubeId(k.youtube_id) ? (
           // A background, not an <img>: if YouTube's thumbnail can't load, the gradient stays instead of a broken-image icon.
           <div
@@ -54,16 +64,23 @@ export function KaryaKartu({ k }: { k: Kartu }) {
             </span>
           </span>
         )}
+        {publik && (
+          <span className="chip absolute right-3 top-3 bg-teal/85 text-white shadow-sm backdrop-blur" title="Tampil di halaman publik">Publik</span>
+        )}
         {k.status !== "terbit" && (
           <span className={`chip absolute right-3 top-3 shadow-sm ${STATUS_WARNA[k.status] ?? "bg-white text-teal"}`}>{STATUS_LABEL[k.status] ?? k.status}</span>
         )}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="line-clamp-2 font-bold leading-snug text-ink">{k.judul}</h3>
-        {k.ringkasan && <p className="mt-1 line-clamp-2 text-sm text-muted">{k.ringkasan}</p>}
+        {cuplikan ? (
+          <p className="mt-1 line-clamp-3 text-sm text-muted"><Sorot p={cuplikan} /></p>
+        ) : (
+          k.ringkasan && <p className="mt-1 line-clamp-2 text-sm text-muted">{k.ringkasan}</p>
+        )}
         <p className="mt-auto pt-3 text-xs font-semibold text-teal">
           {k.penulis}
-          {k.angkatan && <span className="font-normal text-muted"> · Angkatan {k.angkatan}</span>}
+          {k.angkatan && <span className="font-normal text-muted">{k.penulis ? " · " : ""}Angkatan {k.angkatan}</span>}
           {k.kategori && <span className="font-normal text-muted"> · {k.kategori}</span>}
         </p>
       </div>

@@ -108,5 +108,8 @@ export function cleanKarya(b: Record<string, unknown>) {
     ringkasan: satuBaris(b.ringkasan, MAX_RINGKASAN),
     isi,
     youtube_id: yt ?? "",
+    // Optional consent to the public page. Only sent while that page is switched on;
+    // when it is missing the stored answer stays as it was.
+    ...(typeof b.izin_publik === "boolean" ? { izin_publik: b.izin_publik ? "ya" : "" } : {}),
   };
 }
