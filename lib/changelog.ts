@@ -25,7 +25,7 @@ export const CHANGELOG: Rilis[] = [
     ],
   },
   {
-    id: "2026-12-01d",
+    id: "2026-12-01i",
     tanggal: "1 Desember 2026",
     judul: "Layar tidak lagi membesar saat mengetik",
     poin: [
