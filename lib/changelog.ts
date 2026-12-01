@@ -13,6 +13,15 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01e",
+    tanggal: "1 Desember 2026",
+    judul: "Stiker baru di chat",
+    poin: [
+      "Ada paket stiker baru untuk chat grup. Ketuk ikon stiker di chat untuk memakainya.",
+      "Admin: satu paket stiker bisa diunggah sekaligus, lengkap dengan hitungan progres. Urutannya mengikuti nama file.",
+    ],
+  },
+  {
     id: "2026-12-01d",
     tanggal: "1 Desember 2026",
     judul: "Data selalu terbaru, tanpa perlu muat ulang",
