@@ -37,3 +37,33 @@ export async function daftarPembimbing(): Promise<User[]> {
     .filter((u) => (u.peran === "pembimbing" || u.peran === "admin") && u.status === "aktif")
     .sort((a, b) => a.nama.localeCompare(b.nama));
 }
+
+/**
+ * Rooms to suggest in the activity form: the person's own recent rooms first
+ * (newest first), then rooms other interns use often. Case-insensitive, no repeats.
+ */
+export async function saranRuangan(userId: string, max = 8): Promise<string[]> {
+  const rows = (await all("kegiatan")).filter((k) => k.ruangan?.trim());
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (r: string) => {
+    const key = r.trim().toLowerCase();
+    if (!seen.has(key) && out.length < max) {
+      seen.add(key);
+      out.push(r.trim());
+    }
+  };
+  rows
+    .filter((k) => k.user_id === userId)
+    .sort((a, b) => (b.tanggal + b.diubah_pada).localeCompare(a.tanggal + a.diubah_pada))
+    .forEach((k) => add(k.ruangan));
+  const hitung = new Map<string, { nama: string; n: number }>();
+  for (const k of rows) {
+    const key = k.ruangan.trim().toLowerCase();
+    const h = hitung.get(key) ?? { nama: k.ruangan.trim(), n: 0 };
+    h.n++;
+    hitung.set(key, h);
+  }
+  [...hitung.values()].sort((a, b) => b.n - a.n).forEach((h) => add(h.nama));
+  return out;
+}

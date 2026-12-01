@@ -13,6 +13,16 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01b",
+    tanggal: "1 Desember 2026",
+    judul: "Kolom Ruangan di setiap kegiatan",
+    poin: [
+      "Saat mengisi kegiatan, kini ada kolom Ruangan untuk mencatat di ruang atau unit mana kamu bekerja, seperti di buku laporan sekolah.",
+      "Ruangan yang pernah kamu pakai muncul sebagai pilihan cepat, jadi cukup ketuk tanpa mengetik ulang.",
+      "Ruangan tampil di daftar kegiatan, di halaman Pantau pembimbing, dan di laporan mingguan yang dicetak.",
+    ],
+  },
+  {
     id: "2026-12-01",
     tanggal: "1 Desember 2026",
     judul: "JAM makin cepat dan nyaman",

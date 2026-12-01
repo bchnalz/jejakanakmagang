@@ -9,6 +9,7 @@ type Awal = {
   tanggal: string;
   jam_mulai: string;
   jam_selesai: string;
+  ruangan: string;
   kategori: string;
   uraian: string;
   fotos: FotoLama[];
@@ -17,8 +18,9 @@ type Awal = {
 const MAX_FOTO = 4;
 const KATEGORI = ["Praktik", "Belajar", "Rapat", "Administrasi", "Lapangan", "Lainnya"];
 const DRAFT_KEY = "jam_draft_kegiatan";
+const MAX_RUANGAN = 60;
 
-export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
+export function KegiatanForm({ awal, monday, saran = [] }: { awal: Awal; monday: string; saran?: string[] }) {
   const router = useRouter();
   const isNew = !awal.id;
   const [f, setF] = useState(awal);
@@ -39,13 +41,15 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
   useEffect(() => {
     if (!isNew) return;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ tanggal: f.tanggal, jam_mulai: f.jam_mulai, jam_selesai: f.jam_selesai, kategori: f.kategori, uraian: f.uraian }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ tanggal: f.tanggal, jam_mulai: f.jam_mulai, jam_selesai: f.jam_selesai, ruangan: f.ruangan, kategori: f.kategori, uraian: f.uraian }));
     } catch {}
   }, [isNew, f]);
 
   const previews = useMemo(() => baru.map((b) => URL.createObjectURL(b)), [baru]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
   const sisa = MAX_FOTO - fotoLama.length - baru.length;
+  const ruanganNow = f.ruangan.trim().toLowerCase();
+  const chipRuangan = saran.filter((r) => r.toLowerCase() !== ruanganNow).slice(0, 4);
 
   const set = (k: keyof Awal) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setF({ ...f, [k]: e.target.value });
@@ -118,6 +122,41 @@ export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
             <label className="label" htmlFor="jam_selesai">Jam selesai</label>
             <input id="jam_selesai" type="time" className="field" value={f.jam_selesai} onChange={set("jam_selesai")} />
           </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="ruangan">Ruangan</label>
+          <input
+            id="ruangan"
+            className="field"
+            list={saran.length ? "saran-ruangan" : undefined}
+            maxLength={MAX_RUANGAN}
+            autoComplete="off"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            placeholder="Contoh: Lab Komputer 2"
+            value={f.ruangan}
+            onChange={set("ruangan")}
+          />
+          {saran.length > 0 && (
+            <datalist id="saran-ruangan">
+              {saran.map((r) => <option key={r} value={r} />)}
+            </datalist>
+          )}
+          {chipRuangan.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted">Pernah dipakai:</span>
+              {chipRuangan.map((r) => (
+                <button
+                  type="button"
+                  key={r}
+                  onClick={() => setF({ ...f, ruangan: r })}
+                  className="chip max-w-full bg-teal-50 px-3 py-1.5 text-xs text-teal transition hover:bg-mint"
+                >
+                  <span className="truncate">{r}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div>
           <span className="label">Kategori (opsional)</span>
