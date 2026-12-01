@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/auth";
+import { isConfigured } from "@/lib/config";
 import { daftarPembimbing } from "@/lib/data";
 import { Logo, LogoMark } from "@/components/Logo";
 import { GoogleButton } from "@/components/GoogleButton";
@@ -20,6 +21,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default async function Home() {
+  if (!isConfigured()) redirect("/setup");
   const me = await getMe();
 
   if (!me) {

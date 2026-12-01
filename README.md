@@ -25,4 +25,4 @@ Mode demo otomatis mati di Vercel.
 
 ## Pasang sungguhan
 
-Ikuti [SETUP.md](SETUP.md).
+Ikuti [SETUP.md](SETUP.md), semuanya lewat browser (halaman `/setup` di app).
