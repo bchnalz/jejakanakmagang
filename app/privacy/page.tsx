@@ -20,8 +20,8 @@ export default function Privacy() {
         <h2 className="text-lg font-bold text-teal">Data yang kami kumpulkan</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>Dari akun Google saat kamu masuk: nama, alamat email, dan foto profil.</li>
-          <li>Dari formulir pendaftaran: sekolah, jurusan, periode magang, dan pembimbing.</li>
-          <li>Isi yang kamu tulis atau unggah: catatan kegiatan, foto kegiatan, dan pesan chat.</li>
+          <li>Dari formulir pendaftaran dan halaman Profil: sekolah, jurusan, periode magang, dan pembimbing.</li>
+          <li>Isi yang kamu tulis atau unggah: catatan kegiatan, foto kegiatan, foto profil (jika kamu menggantinya), dan pesan chat.</li>
           <li>Jika kamu menyalakan notifikasi: alamat langganan notifikasi dari browser.</li>
         </ul>
 

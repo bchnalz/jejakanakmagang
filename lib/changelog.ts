@@ -13,6 +13,17 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01f",
+    tanggal: "1 Desember 2026",
+    judul: "Edit profil dan ganti pembimbing",
+    poin: [
+      "Profilmu sekarang bisa diubah sendiri: nama, sekolah, jurusan, dan periode magang. Buka menu Profil, ubah, lalu Simpan.",
+      "Foto profil bisa diganti dengan foto dari HP. Kalau berubah pikiran, ketuk \"Pakai foto akun Google\".",
+      "Admin bisa mengganti pembimbing setiap anak magang, memilih pembimbing saat menyetujui pendaftar, dan memindahkan semua anak bimbingan dari satu pembimbing ke pembimbing lain sekaligus.",
+      "Nama pembimbing tampil di Profil, di halaman Pantau, dan di laporan mingguan yang dicetak.",
+    ],
+  },
+  {
     id: "2026-12-01e",
     tanggal: "1 Desember 2026",
     judul: "Stiker baru di chat",

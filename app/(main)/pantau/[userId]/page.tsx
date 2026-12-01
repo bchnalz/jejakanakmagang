@@ -22,6 +22,7 @@ export default async function PantauDetail({
   if (!owner) notFound();
   const monday = mondayOf(isDate(minggu) ? minggu : today());
   const items = await kegiatanMinggu(owner.id, monday);
+  const pembimbing = owner.pembimbing_id ? await find("users", (u) => u.id === owner.pembimbing_id) : undefined;
   const days = await hariMinggu(monday, items);
   return (
     <>
@@ -30,6 +31,7 @@ export default async function PantauDetail({
         <div>
           <h1 className="text-xl font-extrabold text-teal lg:text-3xl">{owner.nama}</h1>
           <p className="text-xs text-muted lg:text-sm">{[owner.sekolah, owner.jurusan].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-muted lg:text-sm">Pembimbing: {pembimbing?.nama ?? "belum ditentukan"}</p>
         </div>
       </div>
       <WeekView owner={owner} monday={monday} days={days} items={items} editable={false} basePath={`/pantau/${owner.id}`} />

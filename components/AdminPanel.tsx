@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type U = { id: string; nama: string; email: string; peran: string; status: string; sekolah: string; jurusan: string; pembimbing_id: string; tgl_mulai: string; didaftar_pada: string };
+type U = { id: string; nama: string; email: string; peran: string; status: string; sekolah: string; jurusan: string; pembimbing_id: string; tgl_mulai: string; tgl_selesai: string; didaftar_pada: string };
 type S = { id: string; nama: string };
 type Settings = { nama_instansi: string; ukuran_kertas: string; hari_kerja: string };
 
@@ -12,51 +12,71 @@ async function patchUser(id: string, body: Record<string, string>) {
   return r.ok;
 }
 
-export function Pendaftar({ users }: { users: U[] }) {
+function PilihPembimbing({ name, value, pembimbing, id, onChange, kosong = "Belum ditentukan" }: { name?: string; value: string; pembimbing: S[]; id?: string; onChange?: (v: string) => void; kosong?: string }) {
+  return (
+    <select id={id} name={name} value={onChange ? value : undefined} defaultValue={onChange ? undefined : value} onChange={onChange && ((e) => onChange(e.target.value))} className="field mt-1 py-2">
+      <option value="">{kosong}</option>
+      {pembimbing.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
+    </select>
+  );
+}
+
+export function Pendaftar({ users, pembimbing }: { users: U[]; pembimbing: S[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
+  const [pilih, setPilih] = useState<Record<string, string>>({});
   if (!users.length) return <p className="text-sm text-muted">Tidak ada pendaftar yang menunggu.</p>;
   return (
     <ul className="space-y-3">
-      {users.map((u) => (
-        <li key={u.id} className={`animate-dissolve busy-dim rounded-xl bg-mint-50 p-3 ${busy === u.id ? "is-busy" : ""}`}>
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="font-bold">{u.nama}</div>
-              <div className="truncate text-xs text-muted">{u.email}</div>
-              <div className="mt-1 text-xs">
-                <span className="chip mr-1 bg-white text-teal">{u.peran}</span>
-                {[u.sekolah, u.jurusan].filter(Boolean).join(" · ")}
+      {users.map((u) => {
+        const pid = pilih[u.id] ?? u.pembimbing_id;
+        return (
+          <li key={u.id} className={`animate-dissolve busy-dim rounded-xl bg-mint-50 p-3 ${busy === u.id ? "is-busy" : ""}`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-bold">{u.nama}</div>
+                <div className="truncate text-xs text-muted">{u.email}</div>
+                <div className="mt-1 text-xs">
+                  <span className="chip mr-1 bg-white text-teal">{u.peran}</span>
+                  {[u.sekolah, u.jurusan].filter(Boolean).join(" · ")}
+                </div>
               </div>
             </div>
-          </div>
-          <div className="mt-3 flex gap-2">
-            <button
-              className="btn-primary flex-1 py-2"
-              disabled={!!busy}
-              onClick={async () => {
-                setBusy(u.id);
-                if (await patchUser(u.id, { status: "aktif" })) router.refresh();
-                setBusy("");
-              }}
-            >
-              Setujui
-            </button>
-            <button
-              className="btn-danger py-2"
-              disabled={!!busy}
-              onClick={async () => {
-                if (!confirm(`Tolak pendaftaran ${u.nama}?`)) return;
-                setBusy(u.id);
-                if (await patchUser(u.id, { status: "ditolak" })) router.refresh();
-                setBusy("");
-              }}
-            >
-              Tolak
-            </button>
-          </div>
-        </li>
-      ))}
+            {u.peran === "magang" && (
+              <label className="mt-3 block text-xs font-semibold text-muted">Pembimbing
+                <PilihPembimbing value={pid} pembimbing={pembimbing} onChange={(v) => setPilih({ ...pilih, [u.id]: v })} />
+              </label>
+            )}
+            <div className="mt-3 flex gap-2">
+              <button
+                className="btn-primary flex-1 py-2"
+                disabled={!!busy}
+                onClick={async () => {
+                  setBusy(u.id);
+                  const body: Record<string, string> = { status: "aktif" };
+                  if (u.peran === "magang") body.pembimbing_id = pid;
+                  if (await patchUser(u.id, body)) router.refresh();
+                  setBusy("");
+                }}
+              >
+                Setujui
+              </button>
+              <button
+                className="btn-danger py-2"
+                disabled={!!busy}
+                onClick={async () => {
+                  if (!confirm(`Tolak pendaftaran ${u.nama}?`)) return;
+                  setBusy(u.id);
+                  if (await patchUser(u.id, { status: "ditolak" })) router.refresh();
+                  setBusy("");
+                }}
+              >
+                Tolak
+              </button>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -64,61 +84,144 @@ export function Pendaftar({ users }: { users: U[] }) {
 export function DaftarPengguna({ users, pembimbing, myId }: { users: U[]; pembimbing: S[]; myId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState("");
+  const [peran, setPeran] = useState("");
+  const [busy, setBusy] = useState(false);
+  const nama = Object.fromEntries(pembimbing.map((p) => [p.id, p.nama]));
   return (
     <ul className="divide-y divide-teal/10">
-      {users.map((u) => (
-        <li key={u.id} className="py-2.5">
-          <button className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setOpen(open === u.id ? "" : u.id)}>
-            <div className="min-w-0">
-              <div className="truncate font-semibold">{u.nama}</div>
-              <div className="truncate text-xs text-muted">{u.email}</div>
-            </div>
-            <div className="flex shrink-0 gap-1">
-              <span className="chip bg-teal-50 text-teal">{u.peran}</span>
-              <span className={`chip ${u.status === "aktif" ? "bg-mint text-teal" : "bg-blush text-teal-700"}`}>{u.status}</span>
-            </div>
-          </button>
-          {open === u.id && (
-            <form
-              className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-cream p-3"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const body = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-                if (await patchUser(u.id, body)) {
-                  setOpen("");
-                  router.refresh();
-                }
+      {users.map((u) => {
+        const isOpen = open === u.id;
+        const magang = (isOpen && peran ? peran : u.peran) === "magang";
+        return (
+          <li key={u.id} className="py-2.5">
+            <button
+              className="flex w-full items-center justify-between gap-2 text-left"
+              aria-expanded={isOpen}
+              onClick={() => {
+                setOpen(isOpen ? "" : u.id);
+                setPeran(u.peran);
               }}
             >
-              <label className="text-xs font-semibold text-muted">Peran
-                <select name="peran" defaultValue={u.peran} className="field mt-1 py-2" disabled={u.id === myId}>
-                  <option value="magang">magang</option>
-                  <option value="pembimbing">pembimbing</option>
-                  <option value="admin">admin</option>
-                </select>
-              </label>
-              <label className="text-xs font-semibold text-muted">Status
-                <select name="status" defaultValue={u.status} className="field mt-1 py-2" disabled={u.id === myId}>
-                  <option value="menunggu">menunggu</option>
-                  <option value="aktif">aktif</option>
-                  <option value="ditolak">ditolak</option>
-                  <option value="nonaktif">nonaktif</option>
-                </select>
-              </label>
-              {u.peran === "magang" && (
-                <label className="col-span-2 text-xs font-semibold text-muted">Pembimbing
-                  <select name="pembimbing_id" defaultValue={u.pembimbing_id} className="field mt-1 py-2">
-                    <option value="">Belum ditentukan</option>
-                    {pembimbing.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
+              <div className="min-w-0">
+                <div className="truncate font-semibold">{u.nama}</div>
+                <div className="truncate text-xs text-muted">
+                  {u.peran === "magang"
+                    ? `Pembimbing: ${(u.pembimbing_id && nama[u.pembimbing_id]) || "belum ditentukan"}`
+                    : u.email}
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                <span className="chip bg-teal-50 text-teal">{u.peran}</span>
+                <span className={`chip ${u.status === "aktif" ? "bg-mint text-teal" : "bg-blush text-teal-700"}`}>{u.status}</span>
+              </div>
+            </button>
+            {isOpen && (
+              <form
+                className={`animate-dissolve busy-dim mt-3 grid grid-cols-2 gap-2 rounded-xl bg-cream p-3 ${busy ? "is-busy" : ""}`}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const body = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+                  setBusy(true);
+                  const ok = await patchUser(u.id, body);
+                  setBusy(false);
+                  if (ok) {
+                    setOpen("");
+                    router.refresh();
+                  }
+                }}
+              >
+                <div className="col-span-2 truncate text-xs text-muted">{u.email}</div>
+                <label className="text-xs font-semibold text-muted">Peran
+                  <select name="peran" value={peran} onChange={(e) => setPeran(e.target.value)} className="field mt-1 py-2" disabled={u.id === myId}>
+                    <option value="magang">magang</option>
+                    <option value="pembimbing">pembimbing</option>
+                    <option value="admin">admin</option>
                   </select>
                 </label>
-              )}
-              <button className="btn-primary col-span-2 py-2">Simpan</button>
-            </form>
-          )}
-        </li>
-      ))}
+                <label className="text-xs font-semibold text-muted">Status
+                  <select name="status" defaultValue={u.status} className="field mt-1 py-2" disabled={u.id === myId}>
+                    <option value="menunggu">menunggu</option>
+                    <option value="aktif">aktif</option>
+                    <option value="ditolak">ditolak</option>
+                    <option value="nonaktif">nonaktif</option>
+                  </select>
+                </label>
+                {magang && (
+                  <label className="col-span-2 text-xs font-semibold text-muted">Pembimbing
+                    <PilihPembimbing name="pembimbing_id" value={u.pembimbing_id} pembimbing={pembimbing.filter((p) => p.id !== u.id)} />
+                  </label>
+                )}
+                <label className="col-span-2 text-xs font-semibold text-muted">Nama
+                  <input name="nama" defaultValue={u.nama} className="field mt-1 py-2" maxLength={80} required />
+                </label>
+                {magang && (
+                  <>
+                    <label className="col-span-2 text-xs font-semibold text-muted">Sekolah / kampus
+                      <input name="sekolah" defaultValue={u.sekolah} className="field mt-1 py-2" maxLength={120} required />
+                    </label>
+                    <label className="col-span-2 text-xs font-semibold text-muted">Jurusan
+                      <input name="jurusan" defaultValue={u.jurusan} className="field mt-1 py-2" maxLength={120} />
+                    </label>
+                    <label className="min-w-0 text-xs font-semibold text-muted">Mulai
+                      <input name="tgl_mulai" type="date" defaultValue={u.tgl_mulai} className="field mt-1 py-2" required />
+                    </label>
+                    <label className="min-w-0 text-xs font-semibold text-muted">Selesai
+                      <input name="tgl_selesai" type="date" defaultValue={u.tgl_selesai} className="field mt-1 py-2" />
+                    </label>
+                  </>
+                )}
+                <button className="btn-primary col-span-2 py-2" disabled={busy}>Simpan</button>
+              </form>
+            )}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** Move all interns of one mentor to another (e.g. when a mentor leaves). */
+export function PindahBimbingan({ pembimbing, jumlah }: { pembimbing: S[]; jumlah: Record<string, number> }) {
+  const router = useRouter();
+  const [dari, setDari] = useState("");
+  const [ke, setKe] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [hasil, setHasil] = useState("");
+  const n = jumlah[dari] ?? 0;
+  const label = (id: string) => (id ? pembimbing.find((p) => p.id === id)?.nama ?? "?" : "Tanpa pembimbing");
+  return (
+    <form
+      className={`busy-dim space-y-3 ${busy ? "is-busy" : ""}`}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!confirm(`Pindahkan ${n} anak magang dari ${label(dari)} ke ${label(ke)}?`)) return;
+        setBusy(true);
+        setHasil("");
+        const r = await fetch("/api/admin/pembimbing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dari, ke }) }).catch(() => null);
+        const j = await r?.json().catch(() => ({}));
+        setBusy(false);
+        if (r?.ok) {
+          setHasil(`${j.dipindah} anak magang dipindahkan ke ${label(ke)}.`);
+          router.refresh();
+        } else alert(j?.error ?? "Gagal memindahkan");
+      }}
+    >
+      <div className="grid gap-2">
+        <label className="min-w-0 text-xs font-semibold text-muted">Dari
+          <select value={dari} onChange={(e) => setDari(e.target.value)} className="field mt-1 py-2">
+            <option value="">Tanpa pembimbing ({jumlah[""] ?? 0})</option>
+            {pembimbing.map((p) => <option key={p.id} value={p.id}>{p.nama} ({jumlah[p.id] ?? 0})</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-muted">Ke
+          <PilihPembimbing value={ke} pembimbing={pembimbing} onChange={setKe} kosong="Tanpa pembimbing" />
+        </label>
+      </div>
+      <button className="btn-ghost w-full" disabled={busy || !n || dari === ke}>
+        {n ? `Pindahkan ${n} anak magang` : "Tidak ada anak magang untuk dipindah"}
+      </button>
+      {hasil && <p role="status" className="animate-dissolve text-xs font-medium text-teal">{hasil}</p>}
+    </form>
   );
 }
 
