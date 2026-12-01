@@ -1,0 +1,40 @@
+// "Apa yang baru": notes shown once after the app updates.
+//
+// To announce a release, add an entry at the TOP of this list before you deploy:
+//   - id: unique, newest first. Use the release date ("2026-12-15"); add a letter
+//     for a second release the same day ("2026-12-15b").
+//   - judul: one short headline.
+//   - poin: a few plain-Indonesian sentences, written for interns and mentors,
+//     not for developers. Say what they can now do or what feels different.
+// Every deploy shows "Versi baru tersedia"; this note appears after the refresh
+// only when there is an entry the person has not seen yet. Deploys without a
+// new entry (small fixes) update silently.
+export type Rilis = { id: string; tanggal: string; judul: string; poin: string[] };
+
+export const CHANGELOG: Rilis[] = [
+  {
+    id: "2026-12-01",
+    tanggal: "1 Desember 2026",
+    judul: "JAM makin cepat dan nyaman",
+    poin: [
+      "Logo baru dan layar pembuka saat aplikasi dibuka.",
+      "Pindah halaman terasa lebih cepat, dengan transisi lembut.",
+      "Menu bawah menampilkan nama halaman yang sedang dibuka.",
+      "Di laptop atau komputer, kini ada menu samping dan tabel mingguan di halaman Pantau.",
+      "Tombol ganti minggu lebih lega, dan kolom tanggal serta jam rapi di iPhone.",
+      "Keamanan diperkuat, termasuk unggah foto dan notifikasi.",
+      "Mulai sekarang JAM memberi tahu saat ada versi baru, lengkap dengan catatan seperti ini.",
+    ],
+  },
+];
+
+export const SEEN_KEY = "jam_seen_release";
+
+// Entries newer than the one the person last saw (newest first, at most 3).
+export function unseen(seenId: string | null): Rilis[] {
+  if (!CHANGELOG.length) return [];
+  if (!seenId) return CHANGELOG.slice(0, 1);
+  const i = CHANGELOG.findIndex((r) => r.id === seenId);
+  if (i === 0) return [];
+  return CHANGELOG.slice(0, i === -1 ? 1 : Math.min(i, 3));
+}

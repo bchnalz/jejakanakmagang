@@ -161,6 +161,20 @@ html[data-splash="off"] .splash {
     filter 360ms 60ms var(--ease-out-expo);
 }
 
+/* "Apa yang baru" sheet: backdrop fades, card arrives out of focus. */
+.whatsnew-backdrop {
+  animation: fade-in 320ms ease-out backwards;
+}
+.whatsnew-card {
+  animation: dissolve-in 480ms 60ms var(--ease-out-expo) backwards;
+}
+.whatsnew.is-leaving .whatsnew-backdrop {
+  animation: fade-out 320ms ease-out forwards;
+}
+.whatsnew.is-leaving .whatsnew-card {
+  animation: dissolve-out 320ms var(--ease-out-expo) forwards;
+}
+
 @utility animate-dissolve {
   animation: dissolve-in 320ms var(--ease-out-expo) backwards;
 }
@@ -175,8 +189,12 @@ html[data-splash="off"] .splash {
   .skeleton-in {
     animation: fade-in 180ms 120ms ease-out backwards;
   }
-  .splash.is-leaving {
+  .splash.is-leaving,
+  .whatsnew.is-leaving .whatsnew-card {
     animation: fade-out 200ms ease-out forwards;
+  }
+  .whatsnew-card {
+    animation: fade-in 180ms ease-out backwards;
   }
   .busy-dim.is-busy {
     filter: none;
