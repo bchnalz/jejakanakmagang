@@ -124,7 +124,8 @@ export function DaftarPengguna({ users, pembimbing, myId }: { users: U[]; pembim
 
 export function KelolaStiker({ stiker }: { stiker: S[] }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const busy = progress !== null;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-2">
@@ -147,7 +148,9 @@ export function KelolaStiker({ stiker }: { stiker: S[] }) {
         ))}
       </div>
       <label className={`btn-ghost w-full cursor-pointer busy-dim focus-within:ring-2 focus-within:ring-salmon-600 ${busy ? "is-busy" : ""}`}>
-        <span key={String(busy)} className="animate-dissolve">{busy ? "Mengunggah…" : "Tambah stiker (PNG/WebP, bisa banyak sekaligus)"}</span>
+        <span key={String(busy)} className="animate-dissolve" aria-live="polite">
+          {progress ? `Mengunggah ${progress.done} dari ${progress.total}…` : "Tambah stiker (PNG/WebP, bisa banyak sekaligus)"}
+        </span>
         <input
           type="file"
           accept="image/png,image/webp,image/gif"
@@ -155,20 +158,30 @@ export function KelolaStiker({ stiker }: { stiker: S[] }) {
           className="sr-only"
           disabled={busy}
           onChange={async (e) => {
-            const files = Array.from(e.target.files ?? []);
-            if (!files.length) return;
-            setBusy(true);
-            const fd = new FormData();
-            files.forEach((f) => fd.append("file", f));
-            const r = await fetch("/api/admin/stiker", { method: "POST", body: fd });
-            if (!r.ok) alert((await r.json().catch(() => ({}))).error ?? "Gagal mengunggah");
-            setBusy(false);
+            // Sorted by file name, so "01_ok.png", "02_siap.png", … keep their order in chat.
+            const files = Array.from(e.target.files ?? []).sort((a, b) =>
+              a.name.localeCompare(b.name, undefined, { numeric: true }),
+            );
             e.target.value = "";
+            if (!files.length) return;
+            // One request per sticker: a whole pack in one request can pass the
+            // server's 4.5 MB upload limit, and one bad file should not stop the rest.
+            const failed: string[] = [];
+            setProgress({ done: 0, total: files.length });
+            for (const [i, f] of files.entries()) {
+              const fd = new FormData();
+              fd.append("file", f);
+              const r = await fetch("/api/admin/stiker", { method: "POST", body: fd }).catch(() => null);
+              if (!r?.ok) failed.push(`${f.name}: ${(await r?.json().catch(() => ({})))?.error ?? "gagal mengunggah"}`);
+              setProgress({ done: i + 1, total: files.length });
+            }
+            setProgress(null);
             router.refresh();
+            if (failed.length) alert(`${failed.length} stiker gagal diunggah:\n${failed.join("\n")}`);
           }}
         />
       </label>
-      <p className="text-xs text-muted">Saran: gambar persegi 512×512 px, latar transparan, maks. 1 MB per stiker.</p>
+      <p className="text-xs text-muted">Saran: gambar persegi 512×512 px, latar transparan, maks. 1 MB per stiker. Pilih semua file sekaligus; urutannya mengikuti nama file.</p>
     </div>
   );
 }

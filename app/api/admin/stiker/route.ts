@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const added = [];
     for (const file of files) {
       const img = await readImage(file, 1024 * 1024, file.name);
-      const nama = file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "stiker";
+      const nama = stickerName(file.name);
       const driveId = await uploadFile(parent, `${nama}.${img.ext}`, img.type, img.data);
       added.push(
         await insert("stiker", {
@@ -29,4 +29,11 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, stiker: added });
   });
+}
+
+/** "06_cek_log.png" -> "cek log": drops the extension, a leading number and underscores. */
+function stickerName(fileName: string) {
+  const base = fileName.replace(/\.[^.]+$/, "");
+  const clean = base.replace(/^\d+[\s._-]+/, "").replace(/[_-]+/g, " ").trim();
+  return (clean || base).slice(0, 60) || "stiker";
 }
