@@ -21,7 +21,7 @@ h1{color:#0f4953;font-size:22px;margin:0 0 4px}
 .row{margin-top:14px}
 .k{font-size:12px;font-weight:700;letter-spacing:.04em;color:#0f4953}
 .v{display:flex;gap:8px;margin-top:4px}
-.v input{flex:1;min-width:0;font:13px ui-monospace,monospace;padding:10px;border:1px solid #cfe3e1;border-radius:10px;background:#e9fbf8}
+.v input{flex:1;min-width:0;font:16px ui-monospace,monospace;padding:10px;border:1px solid #cfe3e1;border-radius:10px;background:#e9fbf8}
 button,.btn{border:0;border-radius:999px;background:#0f4953;color:#fff;font-weight:700;padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-block}
 .btn2{background:#f98e6e}
 ol{padding-left:20px} li{margin:6px 0} a{color:#0f4953}
