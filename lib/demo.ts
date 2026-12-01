@@ -44,6 +44,17 @@ function seed(): Store {
       { id: "s2", nama: "oke", drive_file_id: "demo-stiker", urutan: "2", aktif: "ya" },
     ],
     notif: [],
+    karya: [
+      { id: "p1", user_id: "u-budi", judul: "Panduan warna brand untuk feed Instagram", jenis: "gambar", kategori: "Desain", angkatan: "2026", ringkasan: "Cara memilih dan memakai palet brand supaya feed rapi dan konsisten.", isi: "Waktu magang di divisi kreatif, saya belajar bahwa feed yang rapi dimulai dari palet yang konsisten.\n\n1. Ambil warna utama dari logo.\n2. Pilih satu warna aksen untuk tombol dan sorotan.\n3. Simpan kode warnanya di Figma sebagai style.\n\nContoh palet yang saya pakai ada di gambar. Referensi: https://www.figma.com/best-practices/", youtube_id: "", status: "terbit", catatan_tinjau: "", ditinjau_oleh: "u-rina", ditinjau_pada: ago(300), persetujuan_pada: ago(400), dibuat_pada: ago(400), diubah_pada: ago(400) },
+      { id: "p2", user_id: "u-sari", judul: "Tutorial dasar motion graphic di After Effects", jenis: "video", kategori: "Tutorial", angkatan: "2026", ringkasan: "Video 8 menit: keyframe, easing, dan ekspor untuk Reels.", isi: "Video ini saya buat untuk adik-adik magang berikutnya yang baru pertama kali memakai After Effects.", youtube_id: "aqz-KE-bpKQ", status: "terbit", catatan_tinjau: "", ditinjau_oleh: "u-admin", ditinjau_pada: ago(200), persetujuan_pada: ago(250), dibuat_pada: ago(250), diubah_pada: ago(250) },
+      { id: "p3", user_id: "u-sari", judul: "Catatan: 10 hal yang saya pelajari di minggu pertama", jenis: "tulisan", kategori: "Tulisan", angkatan: "2025", ringkasan: "Tips sederhana untuk hari-hari pertama magang di studio.", isi: "Datang 10 menit lebih awal.\n\nSelalu bawa buku catatan kecil.\n\nJangan ragu bertanya, pembimbing lebih senang ditanya daripada melihat kita salah.", youtube_id: "", status: "terbit", catatan_tinjau: "", ditinjau_oleh: "u-rina", ditinjau_pada: ago(5000), persetujuan_pada: ago(5100), dibuat_pada: ago(5100), diubah_pada: ago(5100) },
+      { id: "p4", user_id: "u-budi", judul: "Foto produk dengan cahaya jendela", jenis: "gambar", kategori: "Foto", angkatan: "2026", ringkasan: "Hasil sesi foto produk tanpa lampu studio.", isi: "", youtube_id: "", status: "menunggu", catatan_tinjau: "", ditinjau_oleh: "", ditinjau_pada: "", persetujuan_pada: ago(40), dibuat_pada: ago(40), diubah_pada: ago(40) },
+    ],
+    karya_gambar: [
+      { id: "g1", karya_id: "p1", user_id: "u-budi", drive_file_id: "demo", urutan: "1", dibuat_pada: ago(400) },
+      { id: "g2", karya_id: "p1", user_id: "u-budi", drive_file_id: "demo", urutan: "2", dibuat_pada: ago(400) },
+      { id: "g3", karya_id: "p4", user_id: "u-budi", drive_file_id: "demo", urutan: "1", dibuat_pada: ago(40) },
+    ],
     pengaturan: [{ kunci: "nama_instansi", nilai: "Studio Natagassa Creative" }],
   };
 }

@@ -4,13 +4,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 
-type Item = { href: string; label: string; icon: React.ReactNode };
+type Item = { href: string; label: string; short?: string; icon: React.ReactNode };
 
 const I = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   chat: <path d="M4 5h16v11H8l-4 4z" />,
   shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />,
+  book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5M19 19v2H6" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>,
 };
 
@@ -26,7 +27,7 @@ export const READ_KEY = "jam_chat_read";
 
 // Mobile: bottom tab bar. Desktop (lg+): fixed sidebar. One component so the
 // unread-chat poller runs once.
-export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0 }: { peran: string; myId: string; nama?: string; fotoUrl?: string; menunggu?: number }) {
+export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0, tinjau = 0 }: { peran: string; myId: string; nama?: string; fotoUrl?: string; menunggu?: number; tinjau?: number }) {
   const path = usePathname();
   const [unread, setUnread] = useState(0);
 
@@ -59,6 +60,7 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0 }
     peran === "magang"
       ? { href: "/beranda", label: "Beranda", icon: I.home }
       : { href: "/pantau", label: "Pantau", icon: I.eye },
+    { href: "/perpustakaan", label: "Perpustakaan", short: "Pustaka", icon: I.book },
     { href: "/chat", label: "Chat", icon: I.chat },
     ...(peran === "admin" ? [{ href: "/admin", label: "Admin", icon: I.shield }] : []),
     { href: "/profil", label: "Profil", icon: I.user },
@@ -66,9 +68,9 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0 }
 
   const isActive = (href: string) => path === href || path.startsWith(href + "/");
   // Badge per tab: unread chat messages, and (admin) accounts waiting for approval.
-  const counts: Record<string, number> = { "/chat": unread, "/admin": menunggu };
+  const counts: Record<string, number> = { "/chat": unread, "/admin": menunggu, "/perpustakaan": tinjau };
   const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
-  const badgeLabel: Record<string, string> = { "/chat": "pesan belum dibaca", "/admin": "pendaftar menunggu" };
+  const badgeLabel: Record<string, string> = { "/chat": "pesan belum dibaca", "/admin": "pendaftar menunggu", "/perpustakaan": "karya menunggu ditinjau" };
 
   return (
     <>
@@ -140,7 +142,7 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0 }
                   </span>
                   <span className="tab-label grid" data-open={active || undefined}>
                     <span className="min-w-0 overflow-hidden whitespace-nowrap">
-                      <span className="block pl-2 text-sm font-bold">{it.label}</span>
+                      <span className="block pl-2 text-sm font-bold">{it.short ?? it.label}</span>
                     </span>
                   </span>
                 </Link>

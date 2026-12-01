@@ -13,6 +13,17 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01g",
+    tanggal: "1 Desember 2026",
+    judul: "Perpustakaan karya anak magang",
+    poin: [
+      "Ada menu baru, Perpustakaan: tempat menyimpan karya anak magang (tulisan, gambar, dan video YouTube) supaya bisa jadi bahan belajar angkatan berikutnya.",
+      "Ketuk \"Bagikan karya\", pilih jenisnya, lalu centang pernyataan izin dan privasi sebelum mengirim. Video cukup ditempel link YouTube-nya.",
+      "Karya anak magang tampil untuk semua orang setelah disetujui pembimbing atau admin. Kalau ada yang perlu diperbaiki, catatannya muncul di karyamu.",
+      "Cari karya dengan kata kunci, atau saring menurut jenis, kategori, dan angkatan.",
+    ],
+  },
+  {
     id: "2026-12-01f",
     tanggal: "1 Desember 2026",
     judul: "Edit profil dan ganti pembimbing",

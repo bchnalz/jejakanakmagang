@@ -30,6 +30,13 @@ export const TABLES = {
   stiker: ["id", "nama", "drive_file_id", "urutan", "aktif"],
   notif: ["id", "user_id", "endpoint", "langganan", "dibuat_pada"],
   pengaturan: ["kunci", "nilai"],
+  // Perpustakaan: works by interns, kept as learning material for later cohorts.
+  karya: [
+    "id", "user_id", "judul", "jenis", "kategori", "angkatan", "ringkasan", "isi",
+    "youtube_id", "status", "catatan_tinjau", "ditinjau_oleh", "ditinjau_pada",
+    "persetujuan_pada", "dibuat_pada", "diubah_pada",
+  ],
+  karya_gambar: ["id", "karya_id", "user_id", "drive_file_id", "urutan", "dibuat_pada"],
 } as const;
 
 export type Table = keyof typeof TABLES;
@@ -41,6 +48,8 @@ export type Foto = Row<"foto">;
 export type Chat = Row<"chat">;
 export type Stiker = Row<"stiker">;
 export type Notif = Row<"notif">;
+export type Karya = Row<"karya">;
+export type KaryaGambar = Row<"karya_gambar">;
 
 /**
  * Caching, so most page loads make no Sheets call at all:
