@@ -9,14 +9,26 @@ export function pushEnabled() {
   return !!(env.vapidPublic && env.vapidPrivate);
 }
 
+type Payload = { title: string; body: string; url: string; tag?: string };
+
 /** Send a push notification to every subscription except those of `exceptUserId`. */
-export async function pushToAll(payload: { title: string; body: string; url: string }, exceptUserId?: string) {
+export function pushToAll(payload: Payload, exceptUserId?: string) {
+  return pushWhere(payload, (userId) => userId !== exceptUserId);
+}
+
+/** Send a push notification only to the given users (e.g. the admins). */
+export function pushToUsers(payload: Payload, userIds: string[]) {
+  const ids = new Set(userIds);
+  return pushWhere(payload, (userId) => ids.has(userId));
+}
+
+async function pushWhere(payload: Payload, keep: (userId: string) => boolean) {
   if (!pushEnabled()) return;
   if (!configured) {
     webpushLib().setVapidDetails(env.vapidSubject, env.vapidPublic, env.vapidPrivate);
     configured = true;
   }
-  const subs = (await all("notif")).filter((s) => s.user_id !== exceptUserId);
+  const subs = (await all("notif")).filter((s) => keep(s.user_id));
   const body = JSON.stringify(payload);
   await Promise.all(
     subs.map(async (s) => {

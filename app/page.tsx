@@ -7,6 +7,7 @@ import { Logo, LogoFull } from "@/components/Logo";
 import { GoogleButton } from "@/components/GoogleButton";
 import { RegisterForm } from "@/components/RegisterForm";
 import { LogoutButton } from "@/components/LogoutButton";
+import { LiveRefresh } from "@/components/LiveRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,8 @@ export default async function Home() {
   const ditolak = me.user.status === "ditolak" || me.user.status === "nonaktif";
   return (
     <Shell>
+      {/* Waiting for approval: check every 30 s, so the app opens by itself once approved. */}
+      {!ditolak && <LiveRefresh everyMs={30000} />}
       <section className="card animate-dissolve p-7 text-center">
         <div className={`mx-auto mb-4 grid size-16 place-items-center rounded-full ${ditolak ? "bg-blush text-teal-700" : "bg-mint text-teal"}`}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -82,7 +85,7 @@ export default async function Home() {
         <p className="mt-2 text-sm text-muted">
           {ditolak
             ? "Akunmu belum bisa dipakai. Hubungi admin atau pembimbing jika ini keliru."
-            : `Halo ${me.user.nama}, pendaftaranmu sudah masuk. Admin akan mengonfirmasi akunmu; buka lagi halaman ini nanti.`}
+            : `Halo ${me.user.nama}, pendaftaranmu sudah masuk. Admin akan mengonfirmasi akunmu; halaman ini akan terbuka sendiri setelah disetujui.`}
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <a href="/" className="btn-primary">Cek lagi</a>

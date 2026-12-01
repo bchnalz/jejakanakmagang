@@ -13,6 +13,18 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01d",
+    tanggal: "1 Desember 2026",
+    judul: "Data selalu terbaru, tanpa perlu muat ulang",
+    poin: [
+      "Saat JAM dibuka lagi dari latar belakang, isinya otomatis diperbarui.",
+      "Di aplikasi yang terpasang, tarik halaman ke bawah dari paling atas untuk memuat data terbaru.",
+      "Admin: pendaftar baru muncul sendiri dalam 30 detik, ada tombol Muat ulang, dan jumlah yang menunggu tampil di menu Admin.",
+      "Admin yang menyalakan notifikasi kini diberi tahu setiap ada pendaftar baru.",
+      "Pendaftar yang menunggu konfirmasi langsung masuk ke aplikasi begitu akunnya disetujui.",
+    ],
+  },
+  {
     id: "2026-12-01c",
     tanggal: "1 Desember 2026",
     judul: "Menu bawah tetap di tempatnya",
