@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     const b = await req.json();
     const tipe = b.tipe === "stiker" ? "stiker" : "teks";
     const isi = String(b.isi ?? "").trim().slice(0, 2000);
-    const stikerId = tipe === "stiker" ? String(b.stiker_id ?? "") : "";
+    const stikerId = tipe === "stiker" ? String(b.stiker_id ?? "").slice(0, 40) : "";
     if (tipe === "teks" && !isi) throw new HttpError(400, "Pesan kosong");
     if (tipe === "stiker" && !stikerId) throw new HttpError(400, "Stiker tidak dipilih");
     const msg = await insert("chat", {

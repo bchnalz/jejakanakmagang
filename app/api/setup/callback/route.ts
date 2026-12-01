@@ -1,6 +1,7 @@
 import { createECDH, randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { configStatus, originOf } from "@/lib/config";
+import { getMe } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,13 @@ export async function GET(req: Request) {
 async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const s = configStatus();
+  // Once the app is connected, only a signed-in admin may connect it again (same rule as /api/setup/start).
+  if (s.refreshToken && s.sessionSecret) {
+    const me = await getMe().catch(() => null);
+    if (me?.user?.peran !== "admin" || me.user.status !== "aktif") {
+      return fail("JAM sudah tersambung. Hanya admin yang sudah login yang bisa menghubungkan ulang.", 403);
+    }
+  }
   if (url.searchParams.get("error")) return fail(`Google membatalkan proses: ${url.searchParams.get("error")}`);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");

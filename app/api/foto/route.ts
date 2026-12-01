@@ -3,6 +3,7 @@ import { apiUser, handle, HttpError } from "@/lib/auth";
 import { all, find, insert, newId, nowIso } from "@/lib/db";
 import { folderPath, uploadFile } from "@/lib/drive";
 import { mondayOf } from "@/lib/week";
+import { readImage } from "@/lib/upload";
 
 const MAX_FOTO = 4;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -14,8 +15,7 @@ export async function POST(req: Request) {
     const kegiatanId = String(form.get("kegiatan_id") ?? "");
     const file = form.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "File foto tidak ada");
-    if (!file.type.startsWith("image/")) throw new HttpError(400, "File harus berupa gambar");
-    if (file.size > MAX_BYTES) throw new HttpError(400, "Foto terlalu besar (maks. 4 MB)");
+    const img = await readImage(file, MAX_BYTES);
 
     const k = await find("kegiatan", (r) => r.id === kegiatanId);
     if (!k) throw new HttpError(404, "Kegiatan tidak ditemukan");
@@ -27,8 +27,7 @@ export async function POST(req: Request) {
     const owner = (await find("users", (u) => u.id === k.user_id))!;
     const parent = await folderPath([`${owner.nama} (${owner.id})`, `Minggu ${mondayOf(k.tanggal)}`]);
     const id = newId();
-    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const driveId = await uploadFile(parent, `${k.tanggal}_${id}.${ext}`, file.type, Buffer.from(await file.arrayBuffer()));
+    const driveId = await uploadFile(parent, `${k.tanggal}_${id}.${img.ext}`, img.type, img.data);
 
     const row = await insert("foto", {
       id,

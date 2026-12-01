@@ -25,7 +25,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!PERAN.includes(b.peran)) throw new HttpError(400, "Peran tidak valid");
       patch.peran = b.peran;
     }
-    if (b.pembimbing_id !== undefined) patch.pembimbing_id = String(b.pembimbing_id);
+    if (b.pembimbing_id !== undefined) patch.pembimbing_id = String(b.pembimbing_id).slice(0, 40);
     if (target.id === admin.id && (patch.status && patch.status !== "aktif" || patch.peran && patch.peran !== "admin")) {
       throw new HttpError(400, "Tidak bisa menonaktifkan atau menurunkan akun admin sendiri");
     }
