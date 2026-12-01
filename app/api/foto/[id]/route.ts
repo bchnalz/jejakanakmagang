@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiUser, canView, handle, HttpError } from "@/lib/auth";
 import { find, remove } from "@/lib/db";
 import { downloadFile, trashFile } from "@/lib/drive";
+import { imageResponse } from "@/lib/upload";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -13,9 +14,7 @@ export async function GET(_req: Request, { params }: Ctx) {
     if (!f) throw new HttpError(404, "Foto tidak ditemukan");
     if (!canView(user, f.user_id)) throw new HttpError(403, "Tidak punya akses");
     const { data, mimeType } = await downloadFile(f.drive_file_id);
-    return new Response(new Uint8Array(data), {
-      headers: { "Content-Type": mimeType, "Cache-Control": "private, max-age=604800, immutable" },
-    });
+    return imageResponse(data, mimeType, "private, max-age=604800, immutable");
   });
 }
 

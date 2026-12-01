@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiUser, handle, HttpError } from "@/lib/auth";
 import { all, insert, newId } from "@/lib/db";
 import { folderPath, uploadFile } from "@/lib/drive";
+import { readImage } from "@/lib/upload";
 
 export async function POST(req: Request) {
   return handle(async () => {
@@ -13,13 +14,13 @@ export async function POST(req: Request) {
     let urutan = (await all("stiker", true)).length;
     const added = [];
     for (const file of files) {
-      if (!file.type.startsWith("image/")) continue;
-      if (file.size > 1024 * 1024) throw new HttpError(400, `${file.name} terlalu besar (maks. 1 MB)`);
-      const driveId = await uploadFile(parent, file.name, file.type, Buffer.from(await file.arrayBuffer()));
+      const img = await readImage(file, 1024 * 1024, file.name);
+      const nama = file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "stiker";
+      const driveId = await uploadFile(parent, `${nama}.${img.ext}`, img.type, img.data);
       added.push(
         await insert("stiker", {
           id: newId(),
-          nama: file.name.replace(/\.[^.]+$/, ""),
+          nama,
           drive_file_id: driveId,
           urutan: String(++urutan),
           aktif: "ya",

@@ -41,6 +41,15 @@ const CACHE_MS = 4000;
 const cache = new Map<Table, { at: number; rows: unknown[] }>();
 let schemaPromise: Promise<Map<string, number>> | null = null;
 
+// Writes run one at a time per server instance. Deleting a row shifts the rows below it,
+// so a row number found by one request must not go stale because of another request.
+let writeQueue: Promise<unknown> = Promise.resolve();
+function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const run = writeQueue.then(fn, fn);
+  writeQueue = run.catch(() => undefined);
+  return run;
+}
+
 function colLetter(n: number): string {
   let s = "";
   while (n > 0) {
@@ -140,13 +149,13 @@ export async function insert<T extends Table>(table: T, row: Partial<Row<T>>): P
     return r;
   }
   await ensureSchema();
-  await getSheets().spreadsheets.values.append({
+  await serial(() => getSheets().spreadsheets.values.append({
     spreadsheetId: env.sheetId,
     range: `${table}!A1`,
     valueInputOption: "RAW",
     insertDataOption: "INSERT_ROWS",
     requestBody: { values: [toValues(table, row)] },
-  });
+  }));
   cache.delete(table);
   return toRow(table, toValues(table, row));
 }
@@ -169,18 +178,20 @@ export async function update<T extends Table>(
     if (r) Object.assign(r, patch);
     return r as Row<T> | undefined;
   }
-  const n = await rowNumber(table, id, keyCol);
-  if (n < 0) return undefined;
-  const current = (await all(table))[n - 2];
-  const next = { ...current, ...patch } as Row<T>;
-  await getSheets().spreadsheets.values.update({
-    spreadsheetId: env.sheetId,
-    range: `${table}!A${n}:${colLetter(TABLES[table].length)}${n}`,
-    valueInputOption: "RAW",
-    requestBody: { values: [toValues(table, next)] },
+  return serial(async () => {
+    const n = await rowNumber(table, id, keyCol);
+    if (n < 0) return undefined;
+    const current = (await all(table))[n - 2];
+    const next = { ...current, ...patch } as Row<T>;
+    await getSheets().spreadsheets.values.update({
+      spreadsheetId: env.sheetId,
+      range: `${table}!A${n}:${colLetter(TABLES[table].length)}${n}`,
+      valueInputOption: "RAW",
+      requestBody: { values: [toValues(table, next)] },
+    });
+    cache.delete(table);
+    return next;
   });
-  cache.delete(table);
-  return next;
 }
 
 export async function remove<T extends Table>(table: T, id: string, keyCol = "id"): Promise<boolean> {
@@ -191,22 +202,24 @@ export async function remove<T extends Table>(table: T, id: string, keyCol = "id
     return i >= 0;
   }
   const ids = await ensureSchema();
-  const n = await rowNumber(table, id, keyCol);
-  if (n < 0) return false;
-  await getSheets().spreadsheets.batchUpdate({
-    spreadsheetId: env.sheetId,
-    requestBody: {
-      requests: [
-        {
-          deleteDimension: {
-            range: { sheetId: ids.get(table)!, dimension: "ROWS", startIndex: n - 1, endIndex: n },
+  return serial(async () => {
+    const n = await rowNumber(table, id, keyCol);
+    if (n < 0) return false;
+    await getSheets().spreadsheets.batchUpdate({
+      spreadsheetId: env.sheetId,
+      requestBody: {
+        requests: [
+          {
+            deleteDimension: {
+              range: { sheetId: ids.get(table)!, dimension: "ROWS", startIndex: n - 1, endIndex: n },
+            },
           },
-        },
-      ],
-    },
+        ],
+      },
+    });
+    cache.delete(table);
+    return true;
   });
-  cache.delete(table);
-  return true;
 }
 
 export function newId(): string {

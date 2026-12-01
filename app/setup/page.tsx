@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { configStatus, isConfigured } from "@/lib/config";
+import { getMe } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,22 @@ export default async function Setup() {
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const done = isConfigured();
   const ready = s.clientId && s.clientSecret && s.adminEmails;
+  // After setup, the details (and the reconnect button) are only for a signed-in admin.
+  const me = done ? await getMe().catch(() => null) : null;
+  const locked = done && !(me?.user?.peran === "admin" && me.user.status === "aktif");
+
+  if (locked) {
+    return (
+      <main className="mx-auto max-w-xl px-5 py-8">
+        <Logo />
+        <section className="card mt-6 p-5">
+          <h1 className="text-xl font-extrabold text-teal">Setup selesai ✓</h1>
+          <p className="mt-1 text-sm text-muted">JAM sudah siap dipakai. Halaman ini hanya bisa dibuka admin.</p>
+          <Link href="/" className="btn-primary mt-4">Buka JAM</Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-xl px-5 py-8">
