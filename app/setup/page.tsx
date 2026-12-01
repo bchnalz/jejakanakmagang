@@ -84,6 +84,17 @@ export default async function Setup() {
         )}
       </section>
 
+      <section className="mt-4 rounded-2xl bg-teal-50 p-4 text-xs text-muted">
+        <div className="font-semibold text-teal">Info deployment (untuk cek project/env yang benar)</div>
+        <div>Environment: <b>{process.env.VERCEL_ENV ?? "lokal"}</b></div>
+        <div>Domain produksi project ini: <b>{process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "-"}</b></div>
+        <div>Commit: <b>{(process.env.VERCEL_GIT_COMMIT_SHA ?? "-").slice(0, 7)}</b></div>
+        <div>
+          Variabel JAM yang terbaca:{" "}
+          <b>{Object.keys(process.env).filter((k) => /GOOGLE|ADMIN|SESSION|SHEET|DRIVE|VAPID/.test(k)).sort().join(", ") || "tidak ada"}</b>
+        </div>
+      </section>
+
       <p className="mt-6 text-center text-xs text-muted">
         Panduan lengkap: <a className="underline" href="https://github.com/bchnalz/jejakanakmagang/blob/main/SETUP.md">SETUP.md</a>
       </p>
