@@ -17,8 +17,13 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const data = cleanKarya(await req.json());
     const now = nowIso();
     const staff = isStaff(user);
+    const izin = data.izin_publik ?? k.izin_publik;
+    // The public page shows only what an admin chose for this exact content:
+    // an intern's edit, or consent taken back, takes the work off it.
+    const lepasPublik = !staff || izin !== "ya" ? { tampil_publik: "", publik_oleh: "", publik_pada: "" } : {};
     const row = await update("karya", id, {
       ...data,
+      ...lepasPublik,
       ...(staff ? {} : { status: "menunggu", catatan_tinjau: "", ditinjau_oleh: "", ditinjau_pada: "" }),
       persetujuan_pada: now,
       diubah_pada: now,

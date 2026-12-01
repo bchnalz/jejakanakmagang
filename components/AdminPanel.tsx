@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 type U = { id: string; nama: string; email: string; peran: string; status: string; sekolah: string; jurusan: string; pembimbing_id: string; tgl_mulai: string; tgl_selesai: string; didaftar_pada: string };
 type S = { id: string; nama: string };
-type Settings = { nama_instansi: string; ukuran_kertas: string; hari_kerja: string };
+type Settings = { nama_instansi: string; ukuran_kertas: string; hari_kerja: string; pustaka_publik: string; pustaka_publik_index: string };
 
 async function patchUser(id: string, body: Record<string, string>) {
   const r = await fetch(`/api/admin/users/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -326,6 +326,27 @@ export function Pengaturan({ settings }: { settings: Settings }) {
           </select>
         </div>
       </div>
+      <fieldset className="space-y-3 rounded-2xl bg-cream p-4">
+        <legend className="sr-only">Perpustakaan publik</legend>
+        <div>
+          <label className="label" htmlFor="pustaka_publik">Halaman publik Perpustakaan</label>
+          <select id="pustaka_publik" name="pustaka_publik" className="field" defaultValue={settings.pustaka_publik}>
+            <option value="0">Mati: hanya pengguna JAM</option>
+            <option value="1">Nyala: karya terpilih, tanpa login</option>
+          </select>
+          <p className="mt-1.5 text-xs text-muted">
+            Nyalakan hanya kalau instansi sudah mengizinkan. Yang tampil hanya karya yang pembuatnya mengizinkan dan Anda pilih satu per satu, tanpa nama atau data pribadi.
+            Mematikan di sini langsung menyembunyikan semuanya.{settings.pustaka_publik === "1" ? " Alamatnya: /pustaka" : ""}
+          </p>
+        </div>
+        <div>
+          <label className="label" htmlFor="pustaka_publik_index">Mesin pencari (Google)</label>
+          <select id="pustaka_publik_index" name="pustaka_publik_index" className="field" defaultValue={settings.pustaka_publik_index}>
+            <option value="0">Jangan diindeks</option>
+            <option value="1">Boleh muncul di Google</option>
+          </select>
+        </div>
+      </fieldset>
       <button className="btn-primary w-full" aria-live="polite">
         <span key={String(saved)} className="animate-dissolve">{saved ? "Tersimpan" : "Simpan pengaturan"}</span>
       </button>

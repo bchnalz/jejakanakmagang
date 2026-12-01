@@ -3,6 +3,8 @@ import { requireActive } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { daftarMagang, hariMinggu } from "@/lib/data";
 import { addDays, hari, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
+import { angkatanOf } from "@/lib/laporan";
+import { EksporAngkatan } from "@/components/EksporAngkatan";
 
 export const metadata = { title: "Pantau" };
 
@@ -31,6 +33,8 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
     };
   });
   const sudah = rows.filter((r) => r.hariIni).length;
+  // Cohorts for the export: every intern ever approved, newest year first.
+  const daftarAngkatan = [...new Set(users.filter((u) => u.peran === "magang" && u.status !== "menunggu" && u.status !== "ditolak").map(angkatanOf).filter(Boolean))].sort().reverse();
 
   const Avatar = ({ m, size }: { m: (typeof list)[number]; size: string }) =>
     m.foto_url ? (
@@ -150,6 +154,8 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
           </p>
         </div>
       )}
+
+      <EksporAngkatan angkatan={daftarAngkatan} punyaBimbingan={punyaBimbingan} minggu={now} bulan={now.slice(0, 7)} />
     </>
   );
 }

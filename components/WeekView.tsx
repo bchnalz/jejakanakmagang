@@ -57,7 +57,8 @@ export function WeekView({
           </div>
         </div>
         <div className="flex gap-2 p-3">
-          <Link href={`/cetak/${owner.id}/${monday}`} target="_blank" className="btn-accent flex-1">Cetak laporan minggu ini</Link>
+          <Link href={`/cetak/${owner.id}/${monday}`} target="_blank" className="btn-accent flex-1">Cetak / PDF minggu ini</Link>
+          <Link href={`/cetak/${owner.id}/bulan/${addDays(monday, 3).slice(0, 7)}`} target="_blank" className="btn-ghost shrink-0 px-4" title="Laporan sebulan penuh, bisa disimpan sebagai PDF">Bulanan</Link>
         </div>
         <ol className="hidden border-t border-teal/10 px-3 py-3 lg:block">
           {days.map((d) => {

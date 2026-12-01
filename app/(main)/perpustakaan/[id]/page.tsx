@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isStaff, requireActive } from "@/lib/auth";
-import { all, find } from "@/lib/db";
+import { all, find, getSettings } from "@/lib/db";
 import { bolehLihat, bolehUbah, urutGambar } from "@/lib/karya";
 import { isYoutubeId, STATUS_LABEL, youtubeEmbed, youtubeWatch } from "@/lib/pustaka";
 import { TeksKarya } from "@/components/TeksKarya";
-import { AksiKarya } from "@/components/TinjauKarya";
+import { AksiKarya, PublikKarya } from "@/components/TinjauKarya";
 import { JenisIcon } from "@/components/KaryaKartu";
 
 export const metadata = { title: "Perpustakaan" };
@@ -17,7 +17,8 @@ export default async function DetailKarya({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const k = await find("karya", (r) => r.id === id);
   if (!k || !bolehLihat(me, k)) notFound();
-  const [gambar, users] = await Promise.all([all("karya_gambar"), all("users")]);
+  const [gambar, users, settings] = await Promise.all([all("karya_gambar"), all("users"), getSettings()]);
+  const publikAktif = settings.pustaka_publik === "1";
   const foto = urutGambar(gambar.filter((g) => g.karya_id === id));
   const penulis = users.find((u) => u.id === k.user_id);
   const peninjau = k.ditinjau_oleh ? users.find((u) => u.id === k.ditinjau_oleh) : undefined;
@@ -123,6 +124,15 @@ export default async function DetailKarya({ params }: { params: Promise<{ id: st
             </div>
           </section>
           <AksiKarya id={k.id} status={k.status} bolehTinjau={isStaff(me)} bolehUbah={bolehUbah(me, k)} />
+          {publikAktif && (me.peran === "admin" || milikku) && (
+            <PublikKarya
+              id={k.id}
+              admin={me.peran === "admin"}
+              terbit={k.status === "terbit"}
+              izin={k.izin_publik === "ya"}
+              tampil={k.tampil_publik === "ya" && k.status === "terbit"}
+            />
+          )}
         </aside>
       </div>
     </div>

@@ -17,6 +17,7 @@ export type AwalKarya = {
   youtube: string;
   gambar: GambarLama[];
   status?: string;
+  izin_publik?: boolean;
 };
 
 const DRAFT_KEY = "jam_draft_karya";
@@ -36,13 +37,14 @@ const PERNYATAAN = [
   },
 ] as const;
 
-export function KaryaForm({ awal, staff }: { awal: AwalKarya; staff: boolean }) {
+export function KaryaForm({ awal, staff, publik = false }: { awal: AwalKarya; staff: boolean; /** Public page switched on: ask the optional consent. */ publik?: boolean }) {
   const router = useRouter();
   const isNew = !awal.id;
   const [f, setF] = useState(awal);
   const [lama, setLama] = useState<GambarLama[]>(awal.gambar);
   const [baru, setBaru] = useState<File[]>([]);
   const [centang, setCentang] = useState<Record<string, boolean>>({});
+  const [izinPublik, setIzinPublik] = useState(!!awal.izin_publik);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -97,7 +99,7 @@ export function KaryaForm({ awal, staff }: { awal: AwalKarya; staff: boolean }) 
       const r = await fetch(isNew ? "/api/karya" : `/api/karya/${awal.id}`, {
         method: isNew ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, gambar: undefined, setuju: semuaSetuju }),
+        body: JSON.stringify({ ...f, gambar: undefined, setuju: semuaSetuju, ...(publik ? { izin_publik: izinPublik } : {}) }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Gagal menyimpan");
@@ -293,6 +295,18 @@ export function KaryaForm({ awal, staff }: { awal: AwalKarya; staff: boolean }) 
               </li>
             ))}
           </ul>
+          {publik && (
+            <div className="border-t border-teal/10 pt-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Opsional</p>
+              <label className={`flex cursor-pointer gap-3 rounded-xl p-3 text-sm leading-snug transition ${izinPublik ? "bg-mint-50" : "bg-cream"}`}>
+                <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={izinPublik} onChange={(e) => setIzinPublik(e.target.checked)} />
+                <span>
+                  Boleh ditampilkan juga di <b>halaman publik</b> Perpustakaan, yang bisa dibuka siapa saja tanpa login, kalau admin memilihnya.
+                  Namaku, sekolah, dan foto profilku tidak ikut ditampilkan. Izin ini bisa kucabut kapan saja dengan mengubah karya.
+                </span>
+              </label>
+            </div>
+          )}
           {!isNew && <p className="text-xs text-muted">Pernyataan ini dicentang ulang setiap kali karya diubah.{!staff && awal.status === "terbit" ? " Perubahan akan ditinjau lagi sebelum tampil." : ""}</p>}
         </fieldset>
 
