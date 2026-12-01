@@ -15,6 +15,8 @@ export const TABLES = {
     "disetujui_oleh", "disetujui_pada",
     // Added later, at the END so existing rows keep lining up.
     "foto_drive_id",
+    // Notification kinds this person switched off, comma separated (see lib/notif.ts).
+    "notif_mati",
   ],
   kegiatan: [
     "id", "user_id", "tanggal", "jam_mulai", "jam_selesai", "uraian",
@@ -37,6 +39,9 @@ export const TABLES = {
     "persetujuan_pada", "dibuat_pada", "diubah_pada",
   ],
   karya_gambar: ["id", "karya_id", "user_id", "drive_file_id", "urutan", "dibuat_pada"],
+  // Mentor notes and "sudah dibaca" marks on one intern's day. No approval workflow:
+  // the signature stays in the paper logbook.
+  catatan: ["id", "magang_id", "tanggal", "penulis_id", "jenis", "isi", "dibuat_pada"],
 } as const;
 
 export type Table = keyof typeof TABLES;
@@ -50,6 +55,7 @@ export type Stiker = Row<"stiker">;
 export type Notif = Row<"notif">;
 export type Karya = Row<"karya">;
 export type KaryaGambar = Row<"karya_gambar">;
+export type Catatan = Row<"catatan">;
 
 /**
  * Caching, so most page loads make no Sheets call at all:
@@ -332,6 +338,8 @@ export const DEFAULT_SETTINGS = {
   nama_instansi: "Nama Instansi",
   ukuran_kertas: "B5", // B5 | A4
   hari_kerja: "6", // 5 = Senin–Jumat, 6 = Senin–Sabtu
+  jam_pengingat: "16", // hour (WIB) for the daily reminder to interns; "" = off
+  ringkasan_mingguan: "ya", // Monday-morning summary for mentors: ya | tidak
 } as const;
 export type Settings = Record<keyof typeof DEFAULT_SETTINGS, string>;
 

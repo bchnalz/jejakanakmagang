@@ -48,12 +48,14 @@ App hanya punya akses `drive.file`: ia hanya bisa membuka file dan folder yang d
 2. Bagikan link app ke pembimbing dan anak magang. Mereka mendaftar sendiri, lalu kamu setujui di menu **Admin**.
 3. **Admin → Pengaturan**: nama instansi (kop laporan), ukuran cetak (B5/A4), hari kerja.
 4. **Admin → Stiker chat**: unggah stiker (PNG/WebP transparan, 512×512 px).
+5. **Admin → Pengingat & ringkasan**: supaya pengingat harian dan ringkasan mingguan jalan, tambahkan variabel `CRON_SECRET` di Vercel (kartu itu menampilkan nilai siap salin), lalu Redeploy. Di kartu yang sama, pilih jam pengingat (07.00–21.00 WIB) atau matikan.
 
 ## Batasan yang perlu diketahui
 
 - Chat diperbarui tiap ±5 detik (Sheets bukan database realtime).
 - Notifikasi di iPhone hanya jalan jika JAM sudah di-install ke layar utama (iOS 16.4+).
 - Foto diperkecil otomatis ke maks. 1600 px sebelum diunggah.
+- Pengingat memakai Vercel Cron. Paket Hobby (gratis) hanya mengizinkan tiap jadwal jalan sekali sehari dan bisa meleset sampai ±1 jam, jadi `vercel.json` berisi 15 jadwal harian (satu per jam, 07.00–21.00 WIB). Setiap kunjungan hanya mengirim kalau jamnya sudah lewat jam yang dipilih admin dan hari itu belum terkirim, jadi tidak ada notifikasi ganda. Hari libur nasional tidak dikenali: matikan pengingat di Admin kalau perlu.
 
 ## Alternatif: lewat terminal
 
