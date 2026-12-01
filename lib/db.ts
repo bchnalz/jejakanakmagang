@@ -17,6 +17,8 @@ export const TABLES = {
   kegiatan: [
     "id", "user_id", "tanggal", "jam_mulai", "jam_selesai", "uraian",
     "kategori", "dibuat_pada", "diubah_pada",
+    // Added later: new columns go at the END so rows already in the sheet keep lining up.
+    "ruangan",
   ],
   foto: [
     "id", "kegiatan_id", "user_id", "drive_file_id", "keterangan", "urutan",

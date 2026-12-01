@@ -11,8 +11,8 @@ const g = globalThis as unknown as { __jamDemo?: Store };
 function seed(): Store {
   const mon = mondayOf(today());
   const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString();
-  const k = (id: string, d: number, a: string, b: string, kat: string, u: string) => ({
-    id, user_id: "u-budi", tanggal: addDays(mon, d), jam_mulai: a, jam_selesai: b, uraian: u, kategori: kat, dibuat_pada: ago(100), diubah_pada: ago(100),
+  const k = (id: string, d: number, a: string, b: string, kat: string, u: string, ruangan = "") => ({
+    id, user_id: "u-budi", tanggal: addDays(mon, d), jam_mulai: a, jam_selesai: b, uraian: u, kategori: kat, dibuat_pada: ago(100), diubah_pada: ago(100), ruangan,
   });
   return {
     users: [
@@ -23,9 +23,9 @@ function seed(): Store {
       { id: "u-dimas", email: "dimas@demo.id", nama: "Dimas Pratama", peran: "magang", pembimbing_id: "", sekolah: "SMK Muhammadiyah 3", jurusan: "RPL", tgl_mulai: today(), tgl_selesai: "", status: "menunggu", foto_url: "", didaftar_pada: ago(30), disetujui_oleh: "", disetujui_pada: "" },
     ],
     kegiatan: [
-      k("k1", 0, "08:00", "10:00", "Rapat", "Briefing pagi bersama tim kreatif membahas jadwal konten minggu ini dan pembagian tugas desain."),
-      k("k2", 0, "10:30", "15:00", "Praktik", "Membuat 3 desain feed Instagram untuk promo akhir tahun menggunakan Figma. Revisi warna sesuai brand guideline, lalu ekspor ke ukuran 1080×1350."),
-      k("k3", 1, "08:00", "16:00", "Lapangan", "Ikut sesi foto produk di studio: membantu menata properti, mengatur lighting, dan mencatat nama file setiap foto."),
+      k("k1", 0, "08:00", "10:00", "Rapat", "Briefing pagi bersama tim kreatif membahas jadwal konten minggu ini dan pembagian tugas desain.", "Ruang Rapat Lt. 2"),
+      k("k2", 0, "10:30", "15:00", "Praktik", "Membuat 3 desain feed Instagram untuk promo akhir tahun menggunakan Figma. Revisi warna sesuai brand guideline, lalu ekspor ke ukuran 1080×1350.", "Divisi Kreatif"),
+      k("k3", 1, "08:00", "16:00", "Lapangan", "Ikut sesi foto produk di studio: membantu menata properti, mengatur lighting, dan mencatat nama file setiap foto.", "Studio Foto"),
       k("k4", 3, "09:00", "12:00", "Belajar", "Belajar dasar motion graphic di After Effects bersama mentor."),
     ],
     foto: [

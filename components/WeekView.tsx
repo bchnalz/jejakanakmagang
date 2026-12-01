@@ -104,9 +104,16 @@ export function WeekView({
                 {list.map((k) => (
                   <li key={k.id} className="rounded-xl bg-mint-50 p-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="text-xs font-semibold text-teal">
-                        {k.jam_mulai || k.jam_selesai ? `${k.jam_mulai || "?"}–${k.jam_selesai || "?"}` : "Jam tidak diisi"}
-                        {k.kategori && <span className="chip ml-2 bg-white text-teal">{k.kategori}</span>}
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-teal">
+                        <span>{k.jam_mulai || k.jam_selesai ? `${k.jam_mulai || "?"}–${k.jam_selesai || "?"}` : "Jam tidak diisi"}</span>
+                        {k.ruangan && (
+                          <span className="inline-flex min-w-0 items-center gap-1 text-teal-700">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                            <span className="sr-only">Ruangan: </span>
+                            <span className="break-words">{k.ruangan}</span>
+                          </span>
+                        )}
+                        {k.kategori && <span className="chip bg-white text-teal">{k.kategori}</span>}
                       </div>
                       {editable && <Link href={`/kegiatan/${k.id}`} className="text-xs font-semibold text-salmon-700">Ubah</Link>}
                     </div>

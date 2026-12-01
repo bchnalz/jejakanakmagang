@@ -91,8 +91,9 @@ export default async function Cetak({
           <table className="w-full border-collapse text-[9pt]" style={{ maxWidth: `${innerW}mm` }}>
             <thead>
               <tr className="bg-[#eef3f3]">
-                <th className="w-[22%] border border-black px-1.5 py-1 text-left">Hari / Tanggal</th>
-                <th className="w-[14%] border border-black px-1.5 py-1 text-left">Jam</th>
+                <th className="w-[19%] border border-black px-1.5 py-1 text-left">Hari / Tanggal</th>
+                <th className="w-[13%] border border-black px-1.5 py-1 text-left">Jam</th>
+                <th className="w-[17%] border border-black px-1.5 py-1 text-left">Ruangan</th>
                 <th className="border border-black px-1.5 py-1 text-left">Uraian kegiatan</th>
               </tr>
             </thead>
@@ -103,6 +104,7 @@ export default async function Cetak({
                   return (
                     <tr key={d} className="break-inside-avoid">
                       <td className="border border-black px-1.5 py-1 align-top">{hari(d)}, {tanggalPendek(d)}</td>
+                      <td className="border border-black px-1.5 py-1 align-top">–</td>
                       <td className="border border-black px-1.5 py-1 align-top">–</td>
                       <td className="border border-black px-1.5 py-1 align-top italic text-neutral-500">Tidak ada catatan</td>
                     </tr>
@@ -115,6 +117,7 @@ export default async function Cetak({
                     <td className="border border-black px-1.5 py-1 align-top whitespace-nowrap">
                       {x.jam_mulai || x.jam_selesai ? `${x.jam_mulai}–${x.jam_selesai}` : "–"}
                     </td>
+                    <td className="border border-black px-1.5 py-1 align-top break-words">{x.ruangan || "–"}</td>
                     <td className="border border-black px-1.5 py-1 align-top whitespace-pre-wrap">
                       {x.kategori && <span className="font-semibold">[{x.kategori}] </span>}
                       {x.uraian}
@@ -148,7 +151,7 @@ export default async function Cetak({
                     <img src={`/api/foto/${f.id}`} alt="" className="size-full object-cover" />
                   </div>
                   <figcaption className="mt-1 text-[8pt] leading-tight">
-                    <span className="font-semibold">{hari(f.kegiatan.tanggal)}, {tanggalPanjang(f.kegiatan.tanggal)}</span>
+                    <span className="font-semibold">{hari(f.kegiatan.tanggal)}, {tanggalPanjang(f.kegiatan.tanggal)}{f.kegiatan.ruangan ? ` · ${f.kegiatan.ruangan}` : ""}</span>
                     <br />
                     {(f.keterangan || f.kegiatan.uraian).slice(0, 80)}
                     {(f.keterangan || f.kegiatan.uraian).length > 80 ? "…" : ""}
