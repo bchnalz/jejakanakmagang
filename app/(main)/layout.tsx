@@ -4,6 +4,7 @@ import { Logo } from "@/components/Logo";
 import { BottomNav } from "@/components/BottomNav";
 import { WhatsNew } from "@/components/WhatsNew";
 import { LiveRefresh, PullToRefresh } from "@/components/LiveRefresh";
+import { OfflineSync } from "@/components/OfflineSync";
 import { all } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           )}
         </Link>
       </header>
-      <main className="px-5 lg:mx-auto lg:max-w-6xl lg:px-10 lg:pt-10">{children}</main>
+      <main className="px-5 lg:mx-auto lg:max-w-6xl lg:px-10 lg:pt-10">
+        <OfflineSync pemilik={user.id} />
+        {children}
+      </main>
       <WhatsNew />
       <LiveRefresh />
       <PullToRefresh />

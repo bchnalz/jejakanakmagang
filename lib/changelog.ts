@@ -13,6 +13,18 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-01h",
+    tanggal: "1 Desember 2026",
+    judul: "Catat kegiatan tanpa sinyal",
+    poin: [
+      "Kegiatan dan fotonya sekarang bisa dicatat walau tidak ada sinyal. Isianmu disimpan di HP dan tampil di Beranda sebagai \"Menunggu dikirim\".",
+      "Begitu ada internet, JAM mengirimnya sendiri. Tidak akan dobel walau sinyal putus-sambung.",
+      "Di Android, kegiatan tetap terkirim walau JAM sudah ditutup. Di iPhone, buka JAM lagi saat ada sinyal supaya terkirim.",
+      "Kalau ada yang gagal atau bentrok dengan perubahan lain, Beranda menunjukkan alasannya dan pilihan untuk mencoba lagi.",
+      "JAM juga bisa dibuka tanpa sinyal: Beranda minggu ini tampil dari data tersimpan, ditandai jelas dan hanya untuk dilihat.",
+    ],
+  },
+  {
     id: "2026-12-01g",
     tanggal: "1 Desember 2026",
     judul: "Perpustakaan karya anak magang",

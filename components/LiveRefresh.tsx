@@ -16,6 +16,9 @@ function useRefresh() {
   const last = useRef(Date.now());
   const refresh = (force = false) => {
     if (!force && Date.now() - last.current < MIN_GAP_MS) return;
+    // Offline the request fails and Next falls back to a full page load; the
+    // saved copy (or the offline page) is already on screen, so do nothing.
+    if (!navigator.onLine) return;
     last.current = Date.now();
     start(() => router.refresh());
   };
