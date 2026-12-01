@@ -63,7 +63,7 @@ export function GoogleButton() {
       <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} />
       <div ref={ref} className={busy ? "pointer-events-none opacity-50" : ""} style={{ minHeight: 44 }} />
       {busy && <p className="text-sm text-muted">Masuk…</p>}
-      {error && <p className="text-sm font-medium text-salmon-600">{error}</p>}
+      {error && <p className="text-sm font-medium text-salmon-700">{error}</p>}
     </div>
   );
 }

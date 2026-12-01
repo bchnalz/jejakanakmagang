@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   const user = await requireActive();
   return (
-    <div className="mx-auto min-h-dvh max-w-md pb-28">
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur">
+    <div className="mx-auto min-h-dvh max-w-md pb-28 lg:max-w-none lg:pb-12 lg:pl-64">
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur lg:hidden">
         <Link href="/"><Logo /></Link>
         <Link href="/profil" className="flex items-center gap-2">
           {user.foto_url ? (
@@ -20,8 +20,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           )}
         </Link>
       </header>
-      <main className="px-5">{children}</main>
-      <BottomNav peran={user.peran} myId={user.id} />
+      <main className="px-5 lg:mx-auto lg:max-w-6xl lg:px-10 lg:pt-10">{children}</main>
+      <BottomNav peran={user.peran} myId={user.id} nama={user.nama} fotoUrl={user.foto_url} />
     </div>
   );
 }

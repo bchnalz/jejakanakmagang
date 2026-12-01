@@ -1,9 +1,9 @@
 // JAM service worker: offline shell + push notifications.
-const CACHE = "jam-v1";
+const CACHE = "jam-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE_URL, "/icons/icon-192.png"])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE_URL, "/icons/icon-192.png", "/brand/head.webp"])));
   self.skipWaiting();
 });
 
@@ -26,7 +26,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // Static build assets: cache first.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

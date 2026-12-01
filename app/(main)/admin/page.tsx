@@ -7,10 +7,10 @@ export const metadata = { title: "Admin" };
 
 function Card({ title, badge, children }: { title: string; badge?: number; children: React.ReactNode }) {
   return (
-    <section className="card p-5">
+    <section className="card p-5 lg:p-6">
       <h2 className="mb-3 flex items-center gap-2 font-bold text-teal">
         {title}
-        {!!badge && <span className="chip bg-salmon text-white">{badge}</span>}
+        {!!badge && <span className="chip bg-salmon text-ink">{badge}</span>}
       </h2>
       {children}
     </section>
@@ -28,20 +28,26 @@ export default async function Admin() {
   const lain = users.filter((u) => u.status !== "menunggu").sort((a, b) => a.nama.localeCompare(b.nama)).map(pick);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-teal">Admin</h1>
-      <Card title="Pendaftar baru" badge={menunggu.length}>
-        <Pendaftar users={menunggu} />
-      </Card>
-      <Card title={`Pengguna (${lain.length})`}>
-        <DaftarPengguna users={lain} pembimbing={pembimbing.map((p) => ({ id: p.id, nama: p.nama }))} myId={me.id} />
-      </Card>
-      <Card title="Stiker chat">
-        <KelolaStiker stiker={stiker.filter((s) => s.aktif !== "tidak").map((s) => ({ id: s.id, nama: s.nama }))} />
-      </Card>
-      <Card title="Pengaturan">
-        <Pengaturan settings={settings} />
-      </Card>
+    <div className="space-y-4 lg:space-y-6">
+      <h1 className="text-2xl font-extrabold text-teal lg:text-3xl">Admin</h1>
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="space-y-4 lg:space-y-6">
+          <Card title="Pendaftar baru" badge={menunggu.length}>
+            <Pendaftar users={menunggu} />
+          </Card>
+          <Card title={`Pengguna (${lain.length})`}>
+            <DaftarPengguna users={lain} pembimbing={pembimbing.map((p) => ({ id: p.id, nama: p.nama }))} myId={me.id} />
+          </Card>
+        </div>
+        <div className="space-y-4 lg:sticky lg:top-10 lg:space-y-6">
+          <Card title="Stiker chat">
+            <KelolaStiker stiker={stiker.filter((s) => s.aktif !== "tidak").map((s) => ({ id: s.id, nama: s.nama }))} />
+          </Card>
+          <Card title="Pengaturan">
+            <Pengaturan settings={settings} />
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

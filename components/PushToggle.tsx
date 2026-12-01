@@ -62,7 +62,7 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
   if (compact) {
     if (state !== "off") return null;
     return (
-      <button onClick={enable} className="chip bg-salmon px-3 py-1.5 text-white">🔔 Nyalakan notifikasi</button>
+      <button onClick={enable} className="chip bg-salmon px-3 py-1.5 text-ink">🔔 Nyalakan notifikasi</button>
     );
   }
 

@@ -84,8 +84,10 @@ export function RegisterForm({ nama, email, pembimbing }: { nama: string; email:
         </>
       )}
 
-      {error && <p className="text-sm font-medium text-salmon-600">{error}</p>}
-      <button className="btn-accent w-full" disabled={busy}>{busy ? "Mengirim…" : "Daftar"}</button>
+      {error && <p role="alert" className="animate-dissolve rounded-xl bg-blush px-4 py-3 text-sm font-medium text-teal-700">{error}</p>}
+      <button className="btn-accent w-full" disabled={busy}>
+        <span key={String(busy)} className="animate-dissolve">{busy ? "Mengirim…" : "Daftar"}</span>
+      </button>
     </form>
   );
 }

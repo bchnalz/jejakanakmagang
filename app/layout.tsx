@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SwRegister } from "@/components/SwRegister";
+import { Splash } from "@/components/Splash";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   description: "Catat jejakmu tiap hari, cetak tiap minggu.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "JAM", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -20,10 +21,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// Runs before first paint: skip the splash if this session already saw it, or
+// on the print page.
+const SPLASH_GATE = `try{if(sessionStorage.getItem("jam_splash")||location.pathname.indexOf("/cetak")===0)document.documentElement.dataset.splash="off"}catch(e){document.documentElement.dataset.splash="off"}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={jakarta.variable}>
+    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_GATE }} />
+        <link rel="preload" href="/brand/logo-full.webp" as="image" type="image/webp" />
+      </head>
       <body className="min-h-dvh font-sans antialiased">
+        <Splash />
         {children}
         <SwRegister />
       </body>
