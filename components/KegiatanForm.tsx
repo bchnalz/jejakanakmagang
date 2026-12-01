@@ -1,0 +1,200 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { compressImage } from "@/lib/image";
+
+type FotoLama = { id: string; keterangan: string };
+type Awal = {
+  id?: string;
+  tanggal: string;
+  jam_mulai: string;
+  jam_selesai: string;
+  kategori: string;
+  uraian: string;
+  fotos: FotoLama[];
+};
+
+const MAX_FOTO = 4;
+const KATEGORI = ["Praktik", "Belajar", "Rapat", "Administrasi", "Lapangan", "Lainnya"];
+const DRAFT_KEY = "jam_draft_kegiatan";
+
+export function KegiatanForm({ awal, monday }: { awal: Awal; monday: string }) {
+  const router = useRouter();
+  const isNew = !awal.id;
+  const [f, setF] = useState(awal);
+  const [fotoLama, setFotoLama] = useState<FotoLama[]>(awal.fotos);
+  const [baru, setBaru] = useState<File[]>([]);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  // Restore an unsent draft (e.g. after losing signal) for new entries.
+  useEffect(() => {
+    if (!isNew) return;
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
+      if (d?.uraian && d.tanggal === awal.tanggal) setF((x) => ({ ...x, ...d }));
+    } catch {}
+  }, [isNew, awal.tanggal]);
+
+  useEffect(() => {
+    if (!isNew) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ tanggal: f.tanggal, jam_mulai: f.jam_mulai, jam_selesai: f.jam_selesai, kategori: f.kategori, uraian: f.uraian }));
+    } catch {}
+  }, [isNew, f]);
+
+  const previews = useMemo(() => baru.map((b) => URL.createObjectURL(b)), [baru]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+  const sisa = MAX_FOTO - fotoLama.length - baru.length;
+
+  const set = (k: keyof Awal) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.value });
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setBusy("Menyimpan kegiatan…");
+    try {
+      const r = await fetch(isNew ? "/api/kegiatan" : `/api/kegiatan/${awal.id}`, {
+        method: isNew ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(f),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Gagal menyimpan");
+      const id = j.kegiatan.id as string;
+      for (let i = 0; i < baru.length; i++) {
+        setBusy(`Mengunggah foto ${i + 1} dari ${baru.length}…`);
+        const blob = await compressImage(baru[i]);
+        const fd = new FormData();
+        fd.append("kegiatan_id", id);
+        fd.append("file", blob, `foto-${i + 1}.jpg`);
+        const u = await fetch("/api/foto", { method: "POST", body: fd });
+        if (!u.ok) throw new Error((await u.json().catch(() => ({}))).error ?? "Gagal mengunggah foto");
+      }
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+      router.push(`/beranda?minggu=${monday}`);
+      router.refresh();
+    } catch (err) {
+      setError(navigator.onLine ? (err as Error).message : "Tidak ada internet. Isianmu tersimpan di HP ini; coba simpan lagi saat online.");
+      setBusy("");
+    }
+  }
+
+  async function hapusFoto(id: string) {
+    if (!confirm("Hapus foto ini?")) return;
+    const r = await fetch(`/api/foto/${id}`, { method: "DELETE" });
+    if (r.ok) setFotoLama((x) => x.filter((p) => p.id !== id));
+  }
+
+  async function hapusKegiatan() {
+    if (!confirm("Hapus kegiatan ini beserta fotonya?")) return;
+    setBusy("Menghapus…");
+    const r = await fetch(`/api/kegiatan/${awal.id}`, { method: "DELETE" });
+    if (r.ok) {
+      router.push(`/beranda?minggu=${monday}`);
+      router.refresh();
+    } else {
+      setError("Gagal menghapus");
+      setBusy("");
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="card space-y-4 p-5">
+        <div>
+          <label className="label" htmlFor="tanggal">Tanggal</label>
+          <input id="tanggal" type="date" className="field" value={f.tanggal} onChange={set("tanggal")} required />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label" htmlFor="jam_mulai">Jam mulai</label>
+            <input id="jam_mulai" type="time" className="field" value={f.jam_mulai} onChange={set("jam_mulai")} />
+          </div>
+          <div>
+            <label className="label" htmlFor="jam_selesai">Jam selesai</label>
+            <input id="jam_selesai" type="time" className="field" value={f.jam_selesai} onChange={set("jam_selesai")} />
+          </div>
+        </div>
+        <div>
+          <span className="label">Kategori (opsional)</span>
+          <div className="flex flex-wrap gap-2">
+            {KATEGORI.map((k) => (
+              <button
+                type="button"
+                key={k}
+                onClick={() => setF({ ...f, kategori: f.kategori === k ? "" : k })}
+                className={`chip px-3 py-1.5 text-xs transition ${f.kategori === k ? "bg-teal text-white" : "bg-teal-50 text-teal"}`}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="uraian">Uraian kegiatan</label>
+          <textarea
+            id="uraian"
+            className="field min-h-40 leading-relaxed"
+            placeholder="Apa yang kamu kerjakan hari ini? Tulis sepanjang yang kamu perlu."
+            value={f.uraian}
+            onChange={set("uraian")}
+            required
+          />
+        </div>
+      </div>
+
+      <div className="card space-y-3 p-5">
+        <div className="flex items-center justify-between">
+          <span className="label mb-0">Foto kegiatan</span>
+          <span className="text-xs text-muted">{fotoLama.length + baru.length}/{MAX_FOTO}</span>
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {fotoLama.map((p) => (
+            <div key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-mint-50">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/foto/${p.id}`} alt="" className="size-full object-cover" />
+              <button type="button" onClick={() => hapusFoto(p.id)} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-teal/80 text-xs text-white" aria-label="Hapus foto">✕</button>
+            </div>
+          ))}
+          {previews.map((src, i) => (
+            <div key={src} className="relative aspect-square overflow-hidden rounded-xl bg-mint-50">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="size-full object-cover" />
+              <button type="button" onClick={() => setBaru((x) => x.filter((_, j) => j !== i))} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-teal/80 text-xs text-white" aria-label="Batalkan foto">✕</button>
+            </div>
+          ))}
+          {sisa > 0 && (
+            <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-teal/25 text-center text-teal">
+              <span className="text-2xl leading-none">＋<span className="block text-[10px] font-semibold">Foto</span></span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []).slice(0, sisa);
+                  setBaru((x) => [...x, ...files]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+        </div>
+        <p className="text-xs text-muted">Maksimal {MAX_FOTO} foto. Foto diperkecil otomatis sebelum diunggah.</p>
+      </div>
+
+      {error && <p className="rounded-xl bg-blush px-4 py-3 text-sm font-medium text-teal-700">{error}</p>}
+
+      <div className="flex gap-2">
+        {!isNew && (
+          <button type="button" className="btn-danger" onClick={hapusKegiatan} disabled={!!busy}>Hapus</button>
+        )}
+        <button className="btn-primary flex-1" disabled={!!busy}>{busy || "Simpan"}</button>
+      </div>
+    </form>
+  );
+}
