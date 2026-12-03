@@ -70,7 +70,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
           <div className="mt-4">
             <TabelHari hari={rekap.hari} namaShift={namaShift} />
           </div>
-          <p className="mt-2 text-[11px] text-muted">⏳ = dikirim tertunda karena tidak ada sinyal (jam yang dicatat adalah jam saat digeser).</p>
+          <p className="mt-2 text-[11px] text-muted">+ = terlambat · − = pulang lebih awal (j = jam, m = menit) · ⏳ = dikirim tertunda karena tidak ada sinyal (jam yang dicatat adalah jam saat digeser).</p>
         </section>
 
         <div className="space-y-4 lg:sticky lg:top-10">

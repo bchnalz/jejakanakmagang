@@ -86,7 +86,14 @@ export function hitung(rows: { status: StatusHari; row?: BarisAbsen }[]): Jumlah
 }
 
 export function menitTeks(m: number): string {
-  if (m < 60) return `${m} mnt`;
+  if (m < 60) return `${m} menit`;
   const h = Math.floor(m / 60);
-  return m % 60 ? `${h} j ${m % 60} mnt` : `${h} jam`;
+  return m % 60 ? `${h} jam ${m % 60} menit` : `${h} jam`;
+}
+
+/** Compact form for narrow tables: "12m", "3j 41m". */
+export function menitPendek(m: number): string {
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h}j ${m % 60}m` : `${h}j`;
 }

@@ -174,17 +174,17 @@ export function EditorShift({ instalasi, shift: awal, hariKerja }: { instalasi: 
     <div className="space-y-3">
       <ul className="space-y-2">
         {list.map((s, i) => (
-          <li key={i} className="grid grid-cols-[1fr_auto_auto] items-end gap-2 rounded-xl bg-mint-50 p-2.5">
-            <label className="text-xs font-semibold text-muted">Nama
+          <li key={i} className="grid grid-cols-2 items-end gap-2 rounded-xl bg-mint-50 p-2.5">
+            <label className="col-span-2 text-xs font-semibold text-muted">Nama
               <input value={s.nama} onChange={(e) => ubah(i, { nama: e.target.value, ...(awal[i] ? {} : { kode: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }) })} className="field mt-1 py-1.5" maxLength={30} />
             </label>
             <label className="text-xs font-semibold text-muted">Masuk
-              <input type="time" value={s.masuk} onChange={(e) => ubah(i, { masuk: e.target.value })} className="field mt-1 w-[6.5rem] py-1.5" />
+              <input type="time" value={s.masuk} onChange={(e) => ubah(i, { masuk: e.target.value })} className="field mt-1 py-1.5" />
             </label>
             <label className="text-xs font-semibold text-muted">Pulang
-              <input type="time" value={s.pulang} onChange={(e) => ubah(i, { pulang: e.target.value })} className="field mt-1 w-[6.5rem] py-1.5" />
+              <input type="time" value={s.pulang} onChange={(e) => ubah(i, { pulang: e.target.value })} className="field mt-1 py-1.5" />
             </label>
-            <label className="col-span-3 flex items-center gap-2 text-xs">
+            <label className="col-span-2 flex items-center gap-2 text-xs">
               <input type="checkbox" checked={s.aktif} onChange={(e) => ubah(i, { aktif: e.target.checked })} /> Aktif
               {s.pulang && s.masuk && s.pulang <= s.masuk && <span className="text-muted">· lewat tengah malam, dihitung satu sesi</span>}
               {!awal[i] && <button type="button" className="ml-auto text-salmon-700 underline" onClick={() => setList((l) => l.filter((_, j) => j !== i))}>Buang</button>}
