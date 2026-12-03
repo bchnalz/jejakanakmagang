@@ -3,63 +3,14 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { authReady, getSheets } from "./google";
 import { env } from "./env";
 import { DEMO, demoStore } from "./demo";
+import { after } from "next/server";
+import { HttpError } from "./http-error";
+import { kueri, modeTabel, tulisBalik, type Mode } from "./pg";
+import { keDb, sqlHapus, sqlSemua, sqlTambah, sqlUbah, sqlUbahBanyak } from "./pg-sql";
 
-/**
- * Google Sheets as a tiny database: one tab per table, row 1 = column names.
- * All values are stored as plain strings (valueInputOption RAW).
- */
-export const TABLES = {
-  users: [
-    "id", "email", "nama", "peran", "pembimbing_id", "sekolah", "jurusan",
-    "tgl_mulai", "tgl_selesai", "status", "foto_url", "didaftar_pada",
-    "disetujui_oleh", "disetujui_pada",
-    // Added later, at the END so existing rows keep lining up.
-    "foto_drive_id",
-    // Notification kinds this person switched off, comma separated (see lib/notif.ts).
-    "notif_mati",
-    // Hospital unit (absensi area, shifts and data are per installation). Empty = default.
-    "instalasi",
-  ],
-  kegiatan: [
-    "id", "user_id", "tanggal", "jam_mulai", "jam_selesai", "uraian",
-    "kategori", "dibuat_pada", "diubah_pada",
-    // Added later: new columns go at the END so rows already in the sheet keep lining up.
-    "ruangan",
-  ],
-  foto: [
-    "id", "kegiatan_id", "user_id", "drive_file_id", "keterangan", "urutan",
-    "dibuat_pada",
-  ],
-  chat: ["id", "user_id", "tipe", "isi", "stiker_id", "dikirim_pada"],
-  stiker: ["id", "nama", "drive_file_id", "urutan", "aktif"],
-  notif: ["id", "user_id", "endpoint", "langganan", "dibuat_pada"],
-  pengaturan: ["kunci", "nilai"],
-  // Perpustakaan: works by interns, kept as learning material for later cohorts.
-  karya: [
-    "id", "user_id", "judul", "jenis", "kategori", "angkatan", "ringkasan", "isi",
-    "youtube_id", "status", "catatan_tinjau", "ditinjau_oleh", "ditinjau_pada",
-    "persetujuan_pada", "dibuat_pada", "diubah_pada",
-    // Added later, at the END. Public page: the author's consent ("ya") and the admin's choice ("ya").
-    "izin_publik", "tampil_publik", "publik_oleh", "publik_pada",
-  ],
-  karya_gambar: ["id", "karya_id", "user_id", "drive_file_id", "urutan", "dibuat_pada"],
-  // Mentor notes and "sudah dibaca" marks on one intern's day. No approval workflow:
-  // the signature stays in the paper logbook.
-  catatan: ["id", "magang_id", "tanggal", "penulis_id", "jenis", "isi", "dibuat_pada"],
-} as const;
-
-export type Table = keyof typeof TABLES;
-export type Row<T extends Table> = Record<(typeof TABLES)[T][number], string>;
-
-export type User = Row<"users">;
-export type Kegiatan = Row<"kegiatan">;
-export type Foto = Row<"foto">;
-export type Chat = Row<"chat">;
-export type Stiker = Row<"stiker">;
-export type Notif = Row<"notif">;
-export type Karya = Row<"karya">;
-export type KaryaGambar = Row<"karya_gambar">;
-export type Catatan = Row<"catatan">;
+export { TABLES } from "./tabel";
+export type { Table, Row, User, Kegiatan, Foto, Chat, Stiker, Notif, Karya, KaryaGambar, Catatan } from "./tabel";
+import { TABLES, type Table, type Row } from "./tabel";
 
 /**
  * Caching, so most page loads make no Sheets call at all:
@@ -71,7 +22,7 @@ export type Catatan = Row<"catatan">;
  */
 const MEM_MS = 4000;
 const SHARED_S = 60;
-const cache = new Map<Table, { at: number; rows: unknown[] }>();
+const cache = new Map<Table, { at: number; rows: unknown[]; mode?: Mode }>();
 let schemaPromise: Promise<Map<string, number>> | null = null;
 
 // Writes run one at a time per server instance. Deleting a row shifts the rows below it,
@@ -199,23 +150,9 @@ function sharedRead<T extends Table>(table: T): Promise<Row<T>[]> {
   )();
 }
 
-export async function all<T extends Table>(table: T, fresh = false): Promise<Row<T>[]> {
-  if (DEMO) return demoStore()[table].map((r) => ({ ...r })) as Row<T>[];
-  const hit = cache.get(table);
-  if (!fresh && hit && Date.now() - hit.at < MEM_MS) return hit.rows as Row<T>[];
-  const rows = fresh ? (await readSheet(table)).filter(nonEmpty) : await sharedRead(table);
-  cache.set(table, { at: Date.now(), rows });
-  return rows as Row<T>[];
-}
 
-export async function find<T extends Table>(
-  table: T,
-  pred: (r: Row<T>) => boolean,
-): Promise<Row<T> | undefined> {
-  return (await all(table)).find(pred);
-}
 
-export async function insert<T extends Table>(table: T, row: Partial<Row<T>>): Promise<Row<T>> {
+async function sheetInsert<T extends Table>(table: T, row: Partial<Row<T>>): Promise<Row<T>> {
   if (DEMO) {
     const r = toRow(table, toValues(table, row));
     demoStore()[table].push(r);
@@ -241,7 +178,7 @@ async function locate<T extends Table>(table: T, key: string, keyCol = "id"): Pr
   return idx < 0 ? { n: -1 } : { n: idx + 2, row: rows[idx] };
 }
 
-export async function update<T extends Table>(
+async function sheetUpdate<T extends Table>(
   table: T,
   id: string,
   patch: Partial<Row<T>>,
@@ -271,7 +208,7 @@ export async function update<T extends Table>(
  * Applies the same patch to every row that matches, with one read and one write
  * (instead of one round trip per row). Returns how many rows changed.
  */
-export async function updateWhere<T extends Table>(
+async function sheetUpdateWhere<T extends Table>(
   table: T,
   pred: (r: Row<T>) => boolean,
   patch: Partial<Row<T>>,
@@ -301,7 +238,7 @@ export async function updateWhere<T extends Table>(
   });
 }
 
-export async function remove<T extends Table>(table: T, id: string, keyCol = "id"): Promise<boolean> {
+async function sheetRemove<T extends Table>(table: T, id: string, keyCol = "id"): Promise<boolean> {
   if (DEMO) {
     const list = demoStore()[table];
     const i = list.findIndex((x) => x[keyCol] === id);
@@ -327,6 +264,188 @@ export async function remove<T extends Table>(table: T, id: string, keyCol = "id
     invalidate(table);
     return true;
   });
+}
+
+// ---------- Which store: Google Sheets or Postgres (Neon) ----------
+//
+// The app calls all/find/insert/update/updateWhere/remove as before. Each table is
+// read from and written to the store its mode says (lib/pg.ts, set in Admin › Migrasi).
+// While a table is in "kunci" mode, writes are refused for a moment (the offline
+// queue retries them by itself) so a final copy can't miss anything.
+
+const modeOf = (t: Table): Promise<Mode> => (DEMO ? Promise.resolve("sheets") : modeTabel(t));
+
+function tolakSaatPindah(t: Table): never {
+  throw new HttpError(503, `Data ${t} sedang dipindah ke database baru. Coba lagi sebentar lagi.`);
+}
+
+/** After a write in Neon, copy it to Sheets too (backup), without making the user wait. */
+function cerminKeSheets(t: Table, fn: () => Promise<unknown>) {
+  const jalan = async () => {
+    try {
+      if (await tulisBalik(t)) await fn();
+    } catch (e) {
+      console.error(`[db] salin ke Sheets gagal (${t}); pakai "Samakan Sheets" di Admin › Migrasi`, e);
+    }
+  };
+  try {
+    after(jalan);
+  } catch {
+    void jalan(); // outside a request
+  }
+}
+
+const pgTag = (t: Table) => `pg:${t}`;
+
+function invalidatePg(table: Table) {
+  cache.delete(table);
+  try {
+    revalidateTag(pgTag(table));
+  } catch {
+    // outside a request
+  }
+}
+
+async function pgAll<T extends Table>(table: T): Promise<Row<T>[]> {
+  return kueri<Row<T>>(sqlSemua(table));
+}
+
+const pgShared = <T extends Table>(table: T): Promise<Row<T>[]> =>
+  unstable_cache(() => pgAll(table), ["pg-table", table, SCHEMA_KEY], { tags: [pgTag(table)], revalidate: SHARED_S })();
+
+/** Converts a patch/row to Postgres values; a value that doesn't fit is a bug in the caller. */
+function nilaiDb<T extends Table>(table: T, c: string, v: unknown): string | null {
+  const r = keDb(table, c, v);
+  if (!r.ok) throw new HttpError(400, `Nilai ${c} tidak valid: ${r.alasan}`);
+  return r.nilai;
+}
+
+export async function all<T extends Table>(table: T, fresh = false): Promise<Row<T>[]> {
+  if (DEMO) return demoStore()[table].map((r) => ({ ...r })) as Row<T>[];
+  const mode = await modeOf(table);
+  const hit = cache.get(table);
+  if (!fresh && hit && hit.mode === mode && Date.now() - hit.at < MEM_MS) return hit.rows as Row<T>[];
+  const rows =
+    mode === "sheets"
+      ? fresh ? (await readSheet(table)).filter(nonEmpty) : await sharedRead(table)
+      : fresh ? await pgAll(table) : await pgShared(table);
+  cache.set(table, { at: Date.now(), rows, mode });
+  return rows as Row<T>[];
+}
+
+export async function find<T extends Table>(
+  table: T,
+  pred: (r: Row<T>) => boolean,
+): Promise<Row<T> | undefined> {
+  return (await all(table)).find(pred);
+}
+
+export async function insert<T extends Table>(table: T, row: Partial<Row<T>>): Promise<Row<T>> {
+  const mode = await modeOf(table);
+  if (mode === "sheets") return sheetInsert(table, row);
+  if (mode === "kunci") tolakSaatPindah(table);
+  const full = toRow(table, toValues(table, row));
+  const cols = TABLES[table] as readonly string[];
+  const vals = cols.map((c) => nilaiDb(table, c, (full as Record<string, string>)[c]));
+  const s = sqlTambah(table, [vals], false);
+  await kueri(s.text, s.params);
+  invalidatePg(table);
+  cerminKeSheets(table, () => sheetInsert(table, row));
+  return full;
+}
+
+export async function update<T extends Table>(
+  table: T,
+  id: string,
+  patch: Partial<Row<T>>,
+  keyCol = "id",
+): Promise<Row<T> | undefined> {
+  const mode = await modeOf(table);
+  if (mode === "sheets") return sheetUpdate(table, id, patch, keyCol);
+  if (mode === "kunci") tolakSaatPindah(table);
+  const cols = TABLES[table] as readonly string[];
+  const entries = Object.entries(patch).filter(([c]) => cols.includes(c) && c !== keyCol);
+  let row: Row<T> | undefined;
+  if (!entries.length) {
+    row = (await pgAll(table)).find((r) => (r as Record<string, string>)[keyCol] === id);
+  } else {
+    const s = sqlUbah(table, keyCol, id, entries.map(([c, v]) => [c, nilaiDb(table, c, v)]));
+    [row] = await kueri<Row<T>>(s.text, s.params);
+  }
+  invalidatePg(table);
+  if (row) cerminKeSheets(table, () => sheetUpdate(table, id, patch, keyCol));
+  return row;
+}
+
+/**
+ * Applies the same patch to every row that matches. Returns how many rows changed.
+ */
+export async function updateWhere<T extends Table>(
+  table: T,
+  pred: (r: Row<T>) => boolean,
+  patch: Partial<Row<T>>,
+): Promise<number> {
+  const mode = await modeOf(table);
+  if (mode === "sheets") return sheetUpdateWhere(table, pred, patch);
+  if (mode === "kunci") tolakSaatPindah(table);
+  const ids = (await pgAll(table)).filter(pred).map((r) => (r as Record<string, string>).id);
+  if (!ids.length) return 0;
+  const cols = TABLES[table] as readonly string[];
+  const entries = Object.entries(patch).filter(([c]) => cols.includes(c) && c !== "id");
+  const s = sqlUbahBanyak(table, ids, entries.map(([c, v]) => [c, nilaiDb(table, c, v)]));
+  await kueri(s.text, s.params);
+  invalidatePg(table);
+  cerminKeSheets(table, () => sheetUpdateWhere(table, pred, patch));
+  return ids.length;
+}
+
+export async function remove<T extends Table>(table: T, id: string, keyCol = "id"): Promise<boolean> {
+  const mode = await modeOf(table);
+  if (mode === "sheets") return sheetRemove(table, id, keyCol);
+  if (mode === "kunci") tolakSaatPindah(table);
+  const s = sqlHapus(table, keyCol, id);
+  const rows = await kueri(`${s.text} returning 1 as ok`, s.params);
+  invalidatePg(table);
+  if (rows.length) cerminKeSheets(table, () => sheetRemove(table, id, keyCol));
+  return rows.length > 0;
+}
+
+// ---------- For the move (lib/migrasi.ts) ----------
+
+/** Raw Sheets access, whatever the table's mode. */
+export const sheetsLangsung = {
+  /** Every non-empty row as in the sheet, with its sheet row number (2 = first data row). */
+  async baca<T extends Table>(table: T): Promise<{ baris: number; row: Row<T> }[]> {
+    const rows = await readSheet(table);
+    return rows.flatMap((row, i) => (nonEmpty(row) ? [{ baris: i + 2, row }] : []));
+  },
+  /** Replaces all data rows of a tab with these rows (header stays). Used only to roll back. */
+  async tulisUlang<T extends Table>(table: T, rows: Row<T>[]) {
+    await ensureSchema();
+    await authReady();
+    await serial(async () => {
+      const api = getSheets();
+      await api.spreadsheets.values.clear({
+        spreadsheetId: env.sheetId,
+        range: `${table}!A2:${colLetter(TABLES[table].length)}`,
+      });
+      if (rows.length) {
+        await api.spreadsheets.values.update({
+          spreadsheetId: env.sheetId,
+          range: `${table}!A2:${colLetter(TABLES[table].length)}${rows.length + 1}`,
+          valueInputOption: "RAW",
+          requestBody: { values: rows.map((r) => toValues(table, r)) },
+        });
+      }
+    });
+    invalidate(table);
+  },
+};
+
+/** Drops every cached copy of a table (both stores). */
+export function lupakanCache(table: Table) {
+  invalidate(table);
+  invalidatePg(table);
 }
 
 export function newId(): string {

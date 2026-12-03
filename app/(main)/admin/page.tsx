@@ -8,6 +8,8 @@ import { statusTerakhir } from "@/lib/pengingat";
 import { pushEnabled } from "@/lib/push";
 import { absensiSiap, bacaPengaturan, daftarInstalasi, instalasiOf } from "@/lib/absensi/store";
 import { EditorArea, EditorShift, KelolaInstalasi } from "@/components/AdminAbsensi";
+import { PanelMigrasi, type BarisStatus } from "@/components/AdminMigrasi";
+import { dbUrl, paksaSheets, semuaStatus } from "@/lib/pg";
 
 export const metadata = { title: "Admin" };
 
@@ -38,6 +40,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         const ins = sp.instalasi && daftar.some((i) => i.kode === sp.instalasi) ? sp.instalasi : instalasiOf(me);
         return { daftar, ins, peng: await bacaPengaturan(ins) };
       })().catch((e) => ({ galat: String(e?.message ?? e) }))
+    : null;
+  // Moving data from Sheets to Neon (Admin › Migrasi). Errors here must not break the Admin page.
+  const migrasi = dbUrl()
+    ? await semuaStatus()
+        // JAM_DB=sheets (emergency switch): the app is on Sheets whatever the table says.
+        .then((s) => (paksaSheets() ? s.map((x) => ({ ...x, mode: "sheets" as const })) : s) as unknown as BarisStatus[]).catch((e) => ({ galat: String(e?.message ?? e) }))
     : null;
   const pick = (u: (typeof users)[number]) => ({
     instalasi: u.instalasi,
@@ -76,6 +84,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </div>
             )}
           </Card>
+          {migrasi && (
+            <Card title="Database · migrasi ke Neon" id="migrasi">
+              {"galat" in migrasi ? (
+                <p className="rounded-xl bg-blush p-3 text-sm">Database belum bisa dibaca: {migrasi.galat}. Periksa DATABASE_URL di Vercel.</p>
+              ) : (
+                <PanelMigrasi status={migrasi} />
+              )}
+            </Card>
+          )}
         </div>
         <div className="space-y-4 lg:sticky lg:top-10 lg:space-y-6">
           <Card title="Pindahkan anak bimbingan">
