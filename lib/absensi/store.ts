@@ -122,7 +122,8 @@ let skemaSiap: Promise<void> | null = null;
 function pastikanSkema(sql: NeonQueryFunction<false, false>) {
   if (!skemaSiap) {
     skemaSiap = (async () => {
-      const [r] = await sql.query("select to_regclass('public.absensi_log') is not null as ada");
+      // Checks the NEWEST table: when it exists, every earlier statement has run too.
+      const [r] = await sql.query("select to_regclass('public.absensi_shift_user') is not null as ada");
       if ((r as { ada: boolean }).ada) return;
       for (const q of SKEMA) await sql.query(q);
     })().catch((e) => {
@@ -169,10 +170,10 @@ const tempat = (n: number, mulai = 1) => Array.from({ length: n }, (_, i) => `$$
 const UUID = /^[0-9a-f-]{36}$/i;
 
 // ---------- Demo store ----------
-type DemoDb = { absensi: Absen[]; pengajuan: Pengajuan[]; log: LogAbsen[]; pengaturan: Record<string, PengaturanAbsen> };
+type DemoDb = { absensi: Absen[]; pengajuan: Pengajuan[]; log: LogAbsen[]; pengaturan: Record<string, PengaturanAbsen>; shiftUser: Record<string, string> };
 const g = globalThis as unknown as { __jamAbsen?: DemoDb };
 function demo(): DemoDb {
-  if (!g.__jamAbsen) g.__jamAbsen = { absensi: seedDemo(), pengajuan: [], log: [], pengaturan: {} };
+  if (!g.__jamAbsen) g.__jamAbsen = { absensi: seedDemo(), pengajuan: [], log: [], pengaturan: {}, shiftUser: {} };
   return g.__jamAbsen;
 }
 
@@ -230,6 +231,36 @@ export async function simpanPengaturan(ins: string, p: PengaturanAbsen) {
      on conflict (instalasi) do update set nama = excluded.nama, area = excluded.area, shift = excluded.shift,
        hari_kerja = excluded.hari_kerja, diubah_oleh = excluded.diubah_oleh, diubah_pada = excluded.diubah_pada`,
     [ins, p.nama, JSON.stringify(p.area), JSON.stringify(p.shift), p.hari_kerja, p.diubah_oleh, p.diubah_pada],
+  );
+}
+
+// ---------- Assigned shift per intern ----------
+
+/** Assigned shift codes of an installation's interns (user_id -> kode). Interns without one are absent. */
+export async function daftarShiftUser(ins: string): Promise<Record<string, string>> {
+  if (DEMO) {
+    const d = demo().shiftUser;
+    return Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith(ins + "|")).map(([k, v]) => [k.slice(ins.length + 1), v]));
+  }
+  const rows = await q<{ user_id: string; shift: string }>("select user_id, shift from absensi_shift_user where instalasi = $1", [ins]);
+  return Object.fromEntries(rows.map((r) => [r.user_id, r.shift]));
+}
+
+export async function shiftUser(ins: string, userId: string): Promise<string | undefined> {
+  if (DEMO) return demo().shiftUser[`${ins}|${userId}`];
+  const [r] = await q<{ shift: string }>("select shift from absensi_shift_user where instalasi = $1 and user_id = $2", [ins, userId]);
+  return r?.shift;
+}
+
+export async function aturShiftUser(ins: string, userId: string, shift: string, aktor: string) {
+  if (DEMO) {
+    demo().shiftUser[`${ins}|${userId}`] = shift;
+    return;
+  }
+  await q(
+    `insert into absensi_shift_user (instalasi, user_id, shift, diubah_oleh, diubah_pada) values ($1, $2, $3, $4, now())
+     on conflict (instalasi, user_id) do update set shift = excluded.shift, diubah_oleh = excluded.diubah_oleh, diubah_pada = now()`,
+    [ins, userId, shift, aktor],
   );
 }
 

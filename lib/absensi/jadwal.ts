@@ -80,19 +80,14 @@ export function sesiUntukMasuk(s: Shift, t: Date): HasilSesi {
   return { ok: false, pesan: `Shift ${s.nama} hari ini sudah selesai (${jamWib(j.pulang)}). Ajukan koreksi kalau kamu memang masuk.` };
 }
 
-/** The shift that best fits the current time: the open shift whose start is closest to now. */
-export function shiftSaranAt(daftar: Shift[], t: Date): string {
+/**
+ * The shift an intern works: the one a mentor/admin assigned, if it is still active;
+ * otherwise Normal; otherwise the first active shift. Lateness is always measured
+ * against this shift, so an intern cannot pick a later shift to avoid being late.
+ */
+export function shiftMilik(daftar: Shift[], kode?: string | null): Shift | undefined {
   const aktif = daftar.filter((s) => s.aktif);
-  if (!aktif.length) return "";
-  const normal = aktif.find((s) => s.kode === "normal");
-  const cocok = aktif
-    .map((s) => ({ s, r: sesiUntukMasuk(s, t) }))
-    .filter((x) => x.r.ok)
-    .sort((a, b) => Math.abs((a.r as { masuk: Date }).masuk.getTime() - t.getTime()) - Math.abs((b.r as { masuk: Date }).masuk.getTime() - t.getTime()));
-  // Ties (e.g. Normal and Pagi both start at 07.00) go to Normal.
-  const terbaik = cocok[0];
-  if (terbaik && normal && cocok.some((x) => x.s.kode === "normal" && (x.r as { masuk: Date }).masuk.getTime() === (terbaik.r as { masuk: Date }).masuk.getTime())) return "normal";
-  return (terbaik?.s ?? normal ?? aktif[0]).kode;
+  return aktif.find((s) => s.kode === kode) ?? aktif.find((s) => s.kode === "normal") ?? aktif[0];
 }
 
 export function rapikanShift(v: unknown): Shift[] | null {

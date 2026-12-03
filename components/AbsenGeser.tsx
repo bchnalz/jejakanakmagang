@@ -212,7 +212,12 @@ export function AbsenGeser({
         <p className="rounded-xl bg-teal-50 p-3 text-sm font-semibold text-teal">{keterangan}</p>
       ) : (
         <>
-          {mode === "masuk" && (
+          {mode === "masuk" && shifts.length === 1 && (
+            <p className="mb-3 text-sm text-muted">
+              Shift <span className="font-bold text-teal">{shifts[0].nama}</span> · masuk {shifts[0].masuk.replace(":", ".")}, pulang {shifts[0].pulang.replace(":", ".")}
+            </p>
+          )}
+          {mode === "masuk" && shifts.length > 1 && (
             <div className="mb-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Shift">
               {shifts.map((x) => (
                 <button
