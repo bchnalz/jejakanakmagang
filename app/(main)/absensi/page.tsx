@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isStaff, requireActive } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { batasBulan, geserBulan, isBulan, namaBulan, today } from "@/lib/week";
-import { rekapPeriode } from "@/lib/absensi/layanan";
+import { addDays, batasBulan, geserBulan, isBulan, mondayOf, namaBulan, today } from "@/lib/week";
+import { dataKartuAbsen, rekapPeriode } from "@/lib/absensi/layanan";
 import { absensiSiap, bacaPengaturan, daftarPengajuan, instalasiOf, logUser } from "@/lib/absensi/store";
 import { jamWib, tanggalWib } from "@/lib/absensi/jadwal";
 import { Ringkasan, RincianPengajuan, TabelHari } from "@/components/AbsenTabel";
 import { FormPengajuan, PutuskanPengajuan } from "@/components/AbsenPengajuan";
+import { AbsenGeser } from "@/components/AbsenGeser";
+import { AbsenMinggu } from "@/components/AbsenMinggu";
 
 export const metadata = { title: "Absensi" };
 
@@ -33,11 +35,16 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
   const hariIni = today();
   const bulan = isBulan(sp.bulan) ? sp.bulan : hariIni.slice(0, 7);
   const [dari, sampai] = batasBulan(bulan);
-  const [[rekap], peng, pengajuan, log] = await Promise.all([
+  // An intern's own page starts with today's card and this week's dots.
+  const sendiri = owner.id === me.id;
+  const senin = mondayOf(hariIni);
+  const [[rekap], peng, pengajuan, log, kartu, minggu] = await Promise.all([
     rekapPeriode(ins, [owner], dari, sampai),
     bacaPengaturan(ins),
     daftarPengajuan(ins, { userIds: [owner.id], limit: 30 }),
     staff ? logUser(ins, owner.id, 40) : Promise.resolve([]),
+    sendiri ? dataKartuAbsen(me) : Promise.resolve(null),
+    sendiri ? rekapPeriode(ins, [owner], senin, addDays(senin, 6)).then(([r]) => r) : Promise.resolve(null),
   ]);
   const namaShift = Object.fromEntries(peng.shift.map((s) => [s.kode, s.nama]));
   const shifts = peng.shift.filter((s) => s.aktif).map(({ kode, nama, masuk, pulang }) => ({ kode, nama, masuk, pulang }));
@@ -49,7 +56,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div className="mb-4 flex items-center gap-3 lg:mb-6">
-        <Link href={staff ? "/pantau/absensi" : "/beranda"} className="grid size-9 place-items-center rounded-full bg-white text-teal shadow lg:size-10" aria-label="Kembali">‹</Link>
+        {staff && <Link href="/pantau/absensi" className="grid size-9 place-items-center rounded-full bg-white text-teal shadow lg:size-10" aria-label="Kembali">‹</Link>}
         <div>
           <h1 className="text-xl font-extrabold text-teal lg:text-3xl">Absensi{staff ? ` · ${owner.nama}` : ""}</h1>
           <p className="text-xs text-muted lg:text-sm">Masuk dan pulang dicatat dari lokasi di area RS.</p>
@@ -57,7 +64,15 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
       </div>
 
       <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0">
-        <section className="card p-4 lg:p-6">
+        <div>
+        {kartu && minggu && (
+          <>
+            <AbsenGeser pemilik={me.id} {...kartu} />
+            <AbsenMinggu hari={minggu.hari} hariIni={hariIni} namaShift={namaShift} />
+          </>
+        )}
+        <section className="card p-4 lg:p-6" id="riwayat">
+          {sendiri && <h2 className="mb-2 font-bold text-teal">Rekap bulanan</h2>}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1 rounded-full bg-teal-50 p-0.5">
               <Link href={base + geserBulan(bulan, -1)} replace className="grid h-8 w-9 place-items-center rounded-full text-teal" aria-label="Bulan sebelumnya">‹</Link>
@@ -72,6 +87,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
           </div>
           <p className="mt-2 text-[11px] text-muted">+ = terlambat · − = pulang lebih awal (j = jam, m = menit) · ⏳ = dikirim tertunda karena tidak ada sinyal (jam yang dicatat adalah jam saat digeser).</p>
         </section>
+        </div>
 
         <div className="space-y-4 lg:sticky lg:top-10">
           {menunggu.length > 0 && (

@@ -7,27 +7,23 @@ import { isDate, mondayOf, today } from "@/lib/week";
 import { WeekView } from "@/components/WeekView";
 import { Portal } from "@/components/Portal";
 import { AntreanKirim } from "@/components/OfflineSync";
-import { AbsenGeser } from "@/components/AbsenGeser";
-import { dataKartuAbsen } from "@/lib/absensi/layanan";
 
 export const metadata = { title: "Beranda" };
 
 export default async function Beranda({ searchParams }: { searchParams: Promise<{ minggu?: string }> }) {
   const user = await requireActive();
-  if (user.peran === "pembimbing") redirect("/pantau");
+  // Mentors and admins do not log activities: their home is Pantau.
+  if (user.peran !== "magang") redirect("/pantau");
   const { minggu } = await searchParams;
   const monday = mondayOf(isDate(minggu) ? minggu : today());
   const [items, catatan] = await Promise.all([kegiatanMinggu(user.id, monday), catatanMinggu(user.id, monday)]);
   const days = await hariMinggu(monday, items);
-  // Attendance card for interns; hidden if the database is not set up or unreachable.
-  const absen = user.peran === "magang" ? await dataKartuAbsen(user).catch((e) => (console.error(e), null)) : null;
 
   return (
     <>
       <h1 className="mb-4 text-2xl font-extrabold text-teal lg:mb-6 lg:text-3xl">Halo, {user.nama.split(" ")[0]} 👋</h1>
-      {absen && <AbsenGeser pemilik={user.id} {...absen} />}
       <AntreanKirim pemilik={user.id} />
-      <WeekView owner={user} monday={monday} days={days} items={items} editable basePath="/beranda" catatan={catatan} viewer={{ id: user.id, admin: user.peran === "admin", bisaTulis: false }} />
+      <WeekView owner={user} monday={monday} days={days} items={items} editable basePath="/beranda" catatan={catatan} viewer={{ id: user.id, admin: false, bisaTulis: false }} />
       {/* Room so the floating button never covers the last entry. */}
       <div className="h-20 lg:hidden" aria-hidden="true" />
       <Portal>

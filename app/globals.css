@@ -13,6 +13,10 @@
   --color-cream: #f9fcfb;
   --color-blush: #ffcfd2;
   --color-ink: #0f2a2f;
+  /* Attendance dots: green = on time, yellow = late (warm, sits between mint and salmon). */
+  --color-hijau: #1f9e86;
+  --color-kuning: #f4bf4f;
+  --color-abu: #6b7f83;
   --color-muted: #5b7378;
   --color-logo-teal: #164c58;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
@@ -302,4 +306,14 @@ input.field::-webkit-date-and-time-value {
 
 @utility safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+/* ---------- Mobile page top ---------- */
+.atas-warna {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--color-salmon) 45%, transparent), transparent 55%),
+    radial-gradient(90% 70% at 0% 10%, color-mix(in srgb, var(--color-mint) 100%, transparent), transparent 70%),
+    linear-gradient(90deg, var(--color-mint), var(--color-blush));
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }

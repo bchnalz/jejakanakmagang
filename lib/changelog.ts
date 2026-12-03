@@ -13,6 +13,17 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-03b",
+    tanggal: "3 Desember 2026",
+    judul: "Absensi punya tab sendiri",
+    poin: [
+      "Absensi sekarang punya tab sendiri di bawah layar. Geser Masuk dan Pulang ada di sana.",
+      "Di bawah kartu hari ini ada tujuh bulatan untuk minggu ini. Hijau berarti tepat waktu, kuning berarti terlambat, dan abu-abu gelap berarti tidak ada absensi. Ketuk bulatannya untuk melihat log lengkap minggu ini.",
+      "Pembimbing dan admin langsung dibawa ke Pantau, tanpa formulir kegiatan.",
+      "Bagian atas aplikasi di HP sekarang lebih berwarna.",
+    ],
+  },
+  {
     id: "2026-12-03",
     tanggal: "3 Desember 2026",
     judul: "Absensi dengan geser Masuk dan Pulang",

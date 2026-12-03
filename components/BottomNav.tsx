@@ -12,6 +12,7 @@ const I = {
   chat: <path d="M4 5h16v11H8l-4 4z" />,
   shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />,
   book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5M19 19v2H6" /></>,
+  clock: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>,
 };
 
@@ -27,7 +28,7 @@ export const READ_KEY = "jam_chat_read";
 
 // Mobile: bottom tab bar. Desktop (lg+): fixed sidebar. One component so the
 // unread-chat poller runs once.
-export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0, tinjau = 0 }: { peran: string; myId: string; nama?: string; fotoUrl?: string; menunggu?: number; tinjau?: number }) {
+export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0, tinjau = 0, absensi = false }: { peran: string; absensi?: boolean; myId: string; nama?: string; fotoUrl?: string; menunggu?: number; tinjau?: number }) {
   const path = usePathname();
   const [unread, setUnread] = useState(0);
 
@@ -60,6 +61,7 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0, 
     peran === "magang"
       ? { href: "/beranda", label: "Beranda", icon: I.home }
       : { href: "/pantau", label: "Pantau", icon: I.eye },
+    ...(peran === "magang" && absensi ? [{ href: "/absensi", label: "Absensi", icon: I.clock }] : []),
     { href: "/perpustakaan", label: "Perpustakaan", short: "Pustaka", icon: I.book },
     { href: "/chat", label: "Chat", icon: I.chat },
     ...(peran === "admin" ? [{ href: "/admin", label: "Admin", icon: I.shield }] : []),
@@ -76,12 +78,12 @@ export function BottomNav({ peran, myId, nama = "", fotoUrl = "", menunggu = 0, 
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-teal/10 bg-white px-4 py-6 lg:flex print:hidden">
         <Link href="/" className="px-2"><Logo /></Link>
-        {peran !== "pembimbing" && (
+        {peran === "magang" && (
           <Link href="/kegiatan/baru" className="btn-accent mt-8 w-full shadow-lg shadow-salmon/30">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Kegiatan baru
           </Link>
         )}
-        <ul className={`${peran !== "pembimbing" ? "mt-6" : "mt-10"} space-y-1`}>
+        <ul className={`${peran === "magang" ? "mt-6" : "mt-10"} space-y-1`}>
           {items.map((it) => {
             const active = isActive(it.href);
             return (

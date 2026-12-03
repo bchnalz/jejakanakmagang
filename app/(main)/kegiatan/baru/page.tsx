@@ -7,7 +7,7 @@ import { saranRuangan } from "@/lib/data";
 export const metadata = { title: "Kegiatan baru" };
 
 export default async function Baru({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
-  const user = await requireActive(["magang", "admin"]);
+  const user = await requireActive(["magang"]);
   const { tanggal } = await searchParams;
   const t = isDate(tanggal) ? tanggal : today();
   return (
