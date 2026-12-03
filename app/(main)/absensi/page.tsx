@@ -4,10 +4,10 @@ import { isStaff, requireActive } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { addDays, batasBulan, geserBulan, isBulan, mondayOf, namaBulan, today } from "@/lib/week";
 import { dataKartuAbsen, rekapPeriode } from "@/lib/absensi/layanan";
-import { absensiSiap, bacaPengaturan, daftarPengajuan, instalasiOf, logUser } from "@/lib/absensi/store";
-import { jamWib, tanggalWib } from "@/lib/absensi/jadwal";
+import { absensiSiap, bacaPengaturan, daftarPengajuan, instalasiOf, logUser, shiftUser } from "@/lib/absensi/store";
+import { jamWib, shiftMilik, tanggalWib } from "@/lib/absensi/jadwal";
 import { Ringkasan, RincianPengajuan, TabelHari } from "@/components/AbsenTabel";
-import { FormPengajuan, PutuskanPengajuan } from "@/components/AbsenPengajuan";
+import { FormPengajuan, PilihShift, PutuskanPengajuan } from "@/components/AbsenPengajuan";
 import { AbsenGeser } from "@/components/AbsenGeser";
 import { AbsenMinggu } from "@/components/AbsenMinggu";
 
@@ -16,7 +16,7 @@ export const metadata = { title: "Absensi" };
 const LABEL_AKSI: Record<string, string> = {
   masuk: "Absen masuk", pulang: "Absen pulang", ajukan_koreksi: "Mengajukan koreksi", ajukan_izin: "Mengajukan izin",
   ajukan_sakit: "Mengajukan sakit", setujui: "Menyetujui pengajuan", tolak: "Menolak pengajuan",
-  terapkan_koreksi: "Koreksi diterapkan", terapkan_izin: "Izin diterapkan", terapkan_sakit: "Sakit diterapkan",
+  terapkan_koreksi: "Koreksi diterapkan", terapkan_izin: "Izin diterapkan", terapkan_sakit: "Sakit diterapkan", ubah_shift: "Shift diubah",
 };
 
 export default async function Absensi({ searchParams }: { searchParams: Promise<{ u?: string; bulan?: string; ajukan?: string; tanggal?: string }> }) {
@@ -38,14 +38,16 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
   // An intern's own page starts with today's card and this week's dots.
   const sendiri = owner.id === me.id;
   const senin = mondayOf(hariIni);
-  const [[rekap], peng, pengajuan, log, kartu, minggu] = await Promise.all([
+  const [[rekap], peng, pengajuan, log, kartu, minggu, kodeShift] = await Promise.all([
     rekapPeriode(ins, [owner], dari, sampai),
     bacaPengaturan(ins),
     daftarPengajuan(ins, { userIds: [owner.id], limit: 30 }),
     staff ? logUser(ins, owner.id, 40) : Promise.resolve([]),
     sendiri ? dataKartuAbsen(me) : Promise.resolve(null),
     sendiri ? rekapPeriode(ins, [owner], senin, addDays(senin, 6)).then(([r]) => r) : Promise.resolve(null),
+    shiftUser(ins, owner.id),
   ]);
+  const milik = shiftMilik(peng.shift, kodeShift);
   const namaShift = Object.fromEntries(peng.shift.map((s) => [s.kode, s.nama]));
   const shifts = peng.shift.filter((s) => s.aktif).map(({ kode, nama, masuk, pulang }) => ({ kode, nama, masuk, pulang }));
   const nama = Object.fromEntries(users.map((u) => [u.id, u.nama]));
@@ -90,6 +92,13 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-10">
+          {staff && milik && (
+            <section className="card p-4 lg:p-5">
+              <h2 className="mb-1 font-bold text-teal">Shift</h2>
+              <p className="mb-2 text-xs text-muted">Hanya shift ini yang tampil di HP {owner.nama.split(" ")[0]}. Terlambat dihitung dari jam masuk shift ini.</p>
+              <PilihShift userId={owner.id} shifts={shifts} awal={milik.kode} />
+            </section>
+          )}
           {menunggu.length > 0 && (
             <section className="card p-4 lg:p-5">
               <h2 className="mb-2 font-bold text-teal">Menunggu keputusan</h2>
@@ -108,7 +117,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
             <p className="mb-3 text-xs text-muted">
               {staff ? "Langsung diterapkan dan tercatat di log atas nama Anda." : "Pembimbing atau admin akan menyetujui. Semua perubahan tercatat."}
             </p>
-            <FormPengajuan shifts={shifts} userId={staff ? owner.id : undefined} langsung={staff} hariIni={hariIni} awal={{ jenis: sp.ajukan, tanggal: sp.tanggal }} />
+            <FormPengajuan shifts={!milik ? shifts : staff ? [...shifts].sort((a, b) => Number(b.kode === milik.kode) - Number(a.kode === milik.kode)) : shifts.filter((x) => x.kode === milik.kode)} userId={staff ? owner.id : undefined} langsung={staff} hariIni={hariIni} awal={{ jenis: sp.ajukan, tanggal: sp.tanggal }} />
           </section>
           {selesai.length > 0 && (
             <section className="card p-4 lg:p-5">

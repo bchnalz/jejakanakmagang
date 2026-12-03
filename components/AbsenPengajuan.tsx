@@ -129,3 +129,36 @@ export function PutuskanPengajuan({ id }: { id: string }) {
     </div>
   );
 }
+
+/** Mentor/admin: pick the intern's shift. Saved at once; lateness is measured against it. */
+export function PilihShift({ userId, shifts, awal }: { userId: string; shifts: { kode: string; nama: string; masuk: string; pulang: string }[]; awal: string }) {
+  const router = useRouter();
+  const [nilai, setNilai] = useState(awal);
+  const [busy, setBusy] = useState(false);
+  const [pesan, setPesan] = useState("");
+  async function simpan(kode: string) {
+    const lama = nilai;
+    setNilai(kode);
+    setBusy(true);
+    setPesan("");
+    const r = await fetch("/api/absensi/shift", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: userId, shift: kode }) }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) {
+      setNilai(lama);
+      setPesan((await r?.json().catch(() => ({})))?.error ?? "Gagal menyimpan");
+      return;
+    }
+    setPesan("Tersimpan");
+    router.refresh();
+  }
+  return (
+    <div className={`busy-dim ${busy ? "is-busy" : ""}`}>
+      <select value={nilai} onChange={(e) => simpan(e.target.value)} disabled={busy} className="field py-2" aria-label="Shift anak magang">
+        {shifts.map((s) => (
+          <option key={s.kode} value={s.kode}>{s.nama} ({s.masuk.replace(":", ".")}–{s.pulang.replace(":", ".")})</option>
+        ))}
+      </select>
+      {pesan && <p className={`mt-1 text-xs ${pesan === "Tersimpan" ? "text-teal" : "text-salmon-700"}`}>{pesan}</p>}
+    </div>
+  );
+}

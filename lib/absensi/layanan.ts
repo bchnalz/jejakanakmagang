@@ -4,9 +4,9 @@ import { all, getSettings, type User } from "../db";
 import { hariAntara, urutanHari } from "../week";
 import { hitung, statusHari, type StatusHari } from "./rekap";
 import { diDalam, jarakKeArea, type Titik } from "./geo";
-import { isJam, jadwalSesi, menitLewat, sesiUntukMasuk, shiftSaranAt, waktuWib, type Shift, PULANG_SAMPAI_MENIT } from "./jadwal";
+import { isJam, jadwalSesi, menitLewat, sesiUntukMasuk, shiftMilik, waktuWib, type Shift, PULANG_SAMPAI_MENIT } from "./jadwal";
 import {
-  absenBanyak, absenById, absenPada, absensiSiap, bacaPengaturan, instalasiOf, catatLog, isiPulang, pengajuanById, putuskanPengajuan, sesiTerbuka,
+  absenBanyak, absenById, absenPada, absensiSiap, bacaPengaturan, instalasiOf, catatLog, isiPulang, pengajuanById, putuskanPengajuan, sesiTerbuka, shiftUser, aturShiftUser,
   tambahMasuk, tambahPengajuan, tulisAbsen, type Absen, type Pengajuan,
 } from "./store";
 
@@ -50,9 +50,11 @@ const ringkas = (a: Absen | Pengajuan | undefined | null) => (a ? JSON.parse(JSO
 
 export async function absenMasuk(user: User, b: Record<string, unknown>) {
   const ins = instalasiOf(user);
-  const peng = await bacaPengaturan(ins);
-  const shift = peng.shift.find((s) => s.kode === b.shift && s.aktif);
-  if (!shift) throw new HttpError(400, "Pilih shift dulu");
+  const [peng, kode] = await Promise.all([bacaPengaturan(ins), shiftUser(ins, user.id)]);
+  // Always the intern's assigned shift: whatever the phone sends (an old queued
+  // check-in, or a hand-made request) cannot move the start time.
+  const shift = shiftMilik(peng.shift, kode);
+  if (!shift) throw new HttpError(400, "Belum ada shift aktif. Hubungi admin.");
   const { t, offline } = waktuAbsen(b);
   const lok: Lokasi = { lat: Number(b.lat), lng: Number(b.lng), akurasi: Number(b.akurasi) };
   const cek = cekLokasi(lok, peng.area);
@@ -228,7 +230,8 @@ export async function dataKartuAbsen(user: User) {
   if (!absensiSiap()) return null;
   const sekarang = new Date();
   const ins = instalasiOf(user);
-  const [peng, terbuka] = await Promise.all([bacaPengaturan(ins), sesiTerbuka(ins, user.id)]);
+  const [peng, terbuka, kode] = await Promise.all([bacaPengaturan(ins), sesiTerbuka(ins, user.id), shiftUser(ins, user.id)]);
+  const milik = shiftMilik(peng.shift, kode);
   const hariIni = new Date(sekarang.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
   const rowHariIni = await absenPada(ins, user.id, hariIni);
   // A session left open past its check-out window is "forgot to check out": not offered for check-out.
@@ -238,8 +241,9 @@ export async function dataKartuAbsen(user: User) {
   const keterangan =
     rowHariIni?.status === "izin" ? "Hari ini tercatat izin." : rowHariIni?.status === "sakit" ? "Hari ini tercatat sakit. Semoga lekas sembuh!" : undefined;
   return {
-    shifts: peng.shift.filter((s) => s.aktif).map(({ kode, nama, masuk, pulang }) => ({ kode, nama, masuk, pulang })),
-    saran: shiftSaranAt(peng.shift, sekarang),
+    // Only the intern's own shift is shown.
+    shifts: milik ? [{ kode: milik.kode, nama: milik.nama, masuk: milik.masuk, pulang: milik.pulang }] : [],
+    saran: milik?.kode ?? "",
     sesi: pick(masihBuka),
     selesai: !masihBuka && rowHariIni?.pulang_pada ? pick(rowHariIni) : null,
     lupaPulang: terbuka && !masihBuka ? terbuka.tanggal : null,
@@ -265,4 +269,22 @@ export async function rekapPeriode(ins: string, semua: User[], dari: string, sam
     });
     return { user: u, hari, jumlah: hitung(hari) };
   });
+}
+
+/** Mentor/admin assigns an intern's shift. Mentors only within their own installation. */
+export async function aturShift(aktor: User, b: Record<string, unknown>) {
+  if (!isStaff(aktor)) throw new HttpError(403, "Tidak punya akses");
+  const users = await all("users");
+  const magang = users.find((u) => u.id === b.user_id && u.peran === "magang");
+  if (!magang) throw new HttpError(404, "Anak magang tidak ditemukan");
+  const ins = instalasiOf(magang);
+  if (aktor.peran !== "admin" && instalasiOf(aktor) !== ins) throw new HttpError(403, "Bukan instalasi Anda");
+  const peng = await bacaPengaturan(ins);
+  const baru = peng.shift.find((s) => s.kode === b.shift && s.aktif);
+  if (!baru) throw new HttpError(400, "Shift tidak dikenal");
+  const lama = await shiftUser(ins, magang.id);
+  if (lama === baru.kode) return { shift: baru.kode };
+  await aturShiftUser(ins, magang.id, baru.kode, aktor.id);
+  await catatLog(ins, { user_id: magang.id, absensi_id: null, pengajuan_id: null, aktor_id: aktor.id, aksi: "ubah_shift", sebelum: { shift: lama ?? null }, sesudah: { shift: baru.kode }, alasan: "" });
+  return { shift: baru.kode };
 }

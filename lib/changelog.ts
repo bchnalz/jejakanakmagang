@@ -13,6 +13,16 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-03c",
+    tanggal: "3 Desember 2026",
+    judul: "Shift absensi sesuai jadwalmu",
+    poin: [
+      "Kartu absensi sekarang hanya menampilkan shift yang ditetapkan untukmu. Kalau belum diatur, shiftmu Normal (07.00 sampai 14.15).",
+      "Terlambat selalu dihitung dari jam masuk shiftmu. Lewat satu menit tetap tercatat terlambat.",
+      "Pembimbing dan admin bisa mengganti shift anak magang di halaman absensi anak tersebut.",
+    ],
+  },
+  {
     id: "2026-12-03b",
     tanggal: "3 Desember 2026",
     judul: "Absensi punya tab sendiri",

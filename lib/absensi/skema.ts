@@ -78,4 +78,13 @@ export const SKEMA: string[] = [
     pada          timestamptz not null default now()
   )`,
   `create index if not exists absensi_log_user_idx on absensi_log (instalasi, user_id, pada desc)`,
+  // Each intern's assigned shift (set by a mentor or admin). No row = the installation's Normal shift.
+  `create table if not exists absensi_shift_user (
+    instalasi    text not null,
+    user_id      text not null,
+    shift        text not null,
+    diubah_oleh  text not null default '',
+    diubah_pada  timestamptz not null default now(),
+    primary key (instalasi, user_id)
+  )`,
 ];
