@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiUser, handle, HttpError } from "@/lib/auth";
-import { all, insert, newId, nowIso } from "@/lib/db";
+import { cari, insert, newId, nowIso } from "@/lib/db";
 import { cleanKegiatan } from "@/lib/validate";
 import { cekPemilik, idKlien } from "@/lib/offline-server";
 
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     // response returns the saved entry instead of adding a second one.
     const id = idKlien(body.id);
     if (id) {
-      const ada = (await all("kegiatan", true)).find((r) => r.id === id);
+      const [ada] = await cari("kegiatan", { id }, { fresh: true });
       if (ada) {
         if (ada.user_id !== user.id) throw new HttpError(409, "ID kegiatan sudah dipakai");
         return NextResponse.json({ ok: true, kegiatan: ada, ulang: true });

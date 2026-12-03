@@ -197,3 +197,65 @@ export function sqlHapusSelain(t: Table, kunci: string[]) {
   const k = kunciApp(t);
   return { text: `delete from ${q(t)} where not (${q(k)} = any($1::text[]))`, params: [kunci] };
 }
+
+/** A filter on one column: one value, any of several values, or a range (inclusive; `setelah` is strict). */
+export type Syarat = string | string[] | { dari?: string; sampai?: string; setelah?: string };
+
+/**
+ * SELECT with simple filters, for the busy pages (one intern's week, latest chat):
+ * reads only the rows needed instead of the whole table.
+ */
+export function sqlCari(
+  t: Table,
+  saring: [string, Syarat][],
+  opsi: { urut?: string; turun?: boolean; batas?: number } = {},
+): { text: string; params: unknown[] } {
+  const params: unknown[] = [];
+  const cast = (c: string) => (jenis(t, c) === "teks" ? "" : `::${TIPE[jenis(t, c)]}`);
+  const where: string[] = [];
+  for (const [c, s] of saring) {
+    if (!(TABLES[t] as readonly string[]).includes(c)) throw new Error(`Kolom ${c} tidak ada di ${t}`);
+    if (Array.isArray(s)) {
+      params.push(s);
+      where.push(`${q(c)} = any($${params.length}${cast(c) ? `${cast(c)}[]` : "::text[]"})`);
+    } else if (typeof s === "string") {
+      params.push(s);
+      where.push(`${q(c)} = $${params.length}${cast(c)}`);
+    } else {
+      if (s.dari !== undefined) {
+        params.push(s.dari);
+        where.push(`${q(c)} >= $${params.length}${cast(c)}`);
+      }
+      if (s.sampai !== undefined) {
+        params.push(s.sampai);
+        where.push(`${q(c)} <= $${params.length}${cast(c)}`);
+      }
+      if (s.setelah !== undefined) {
+        params.push(s.setelah);
+        where.push(`${q(c)} > $${params.length}${cast(c)}`);
+      }
+    }
+  }
+  const arah = opsi.turun ? "desc" : "asc";
+  const urut = opsi.urut ? `${q(opsi.urut)} ${arah}, _baris ${arah}` : "_baris";
+  const batas = opsi.batas ? ` limit ${Math.max(1, Math.floor(opsi.batas))}` : "";
+  return {
+    text: `select ${kolomBaca(t)} from ${q(t)}${where.length ? ` where ${where.join(" and ")}` : ""} order by ${urut}${batas}`,
+    params,
+  };
+}
+
+/** The same filter in JavaScript, for Sheets and demo mode (values compared as the app's strings). */
+export function cocok(row: Record<string, string>, saring: [string, Syarat][]): boolean {
+  return saring.every(([c, s]) => {
+    const v = row[c] ?? "";
+    if (Array.isArray(s)) return s.includes(v);
+    if (typeof s === "string") return v === s;
+    if (v === "") return false; // like SQL: an empty (NULL) value never falls in a range
+    return (
+      (s.dari === undefined || v >= s.dari) &&
+      (s.sampai === undefined || v <= s.sampai) &&
+      (s.setelah === undefined || v > s.setelah)
+    );
+  });
+}

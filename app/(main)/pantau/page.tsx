@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireActive } from "@/lib/auth";
-import { all, getSettings } from "@/lib/db";
+import { all, cari, getSettings } from "@/lib/db";
 import { rekapMinggu } from "@/lib/pengingat";
 import { daftarMagang, hariMinggu } from "@/lib/data";
 import { addDays, hari, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
@@ -14,7 +14,7 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
   const { semua } = await searchParams;
   const now = today();
   const monday = mondayOf(now);
-  const [magang, kegiatan, users, days, settings] = await Promise.all([daftarMagang(), all("kegiatan"), all("users"), hariMinggu(monday, []), getSettings()]);
+  const [magang, kegiatan, users, days, settings] = await Promise.all([daftarMagang(), cari("kegiatan", { tanggal: { dari: addDays(monday, -7), sampai: addDays(monday, 6) } }), all("users"), hariMinggu(monday, []), getSettings()]);
   const punyaBimbingan = magang.some((m) => m.pembimbing_id === me.id);
   const tampilSemua = semua === "1" || !punyaBimbingan;
   const list = tampilSemua ? magang : magang.filter((m) => m.pembimbing_id === me.id);

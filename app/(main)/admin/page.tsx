@@ -26,7 +26,7 @@ function Card({ title, badge, action, children, id }: { title: string; badge?: n
   );
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ instalasi?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ instalasi?: string; migrasi?: string }> }) {
   const me = await requireActive(["admin"]);
   const sp = await searchParams;
   const [users, stiker, settings, pembimbing] = await Promise.all([all("users"), all("stiker"), getSettings(), daftarPembimbing()]);
@@ -47,6 +47,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         // JAM_DB=sheets (emergency switch): the app is on Sheets whatever the table says.
         .then((s) => (paksaSheets() ? s.map((x) => ({ ...x, mode: "sheets" as const })) : s) as unknown as BarisStatus[]).catch((e) => ({ galat: String(e?.message ?? e) }))
     : null;
+  // Once everything is on Neon the card is hidden; /admin?migrasi=1 shows it again
+  // (backup copy to Sheets, going back to Sheets).
+  const tampilMigrasi = !!migrasi && ("galat" in migrasi || sp.migrasi === "1" || migrasi.some((s) => s.mode !== "neon"));
   const pick = (u: (typeof users)[number]) => ({
     instalasi: u.instalasi,
     id: u.id, nama: u.nama, email: u.email, peran: u.peran, status: u.status, sekolah: u.sekolah,
@@ -84,7 +87,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </div>
             )}
           </Card>
-          {migrasi && (
+          {migrasi && tampilMigrasi && (
             <Card title="Database · migrasi ke Neon" id="migrasi">
               {"galat" in migrasi ? (
                 <p className="rounded-xl bg-blush p-3 text-sm">Database belum bisa dibaca: {migrasi.galat}. Periksa DATABASE_URL di Vercel.</p>

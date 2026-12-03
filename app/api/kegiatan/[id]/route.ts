@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiUser, handle, HttpError } from "@/lib/auth";
-import { all, find, nowIso, remove, update } from "@/lib/db";
+import { cari, find, nowIso, remove, update } from "@/lib/db";
 import { trashFile } from "@/lib/drive";
 import { cleanKegiatan } from "@/lib/validate";
 import { cekPemilik } from "@/lib/offline-server";
@@ -25,7 +25,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     // Offline queue: an edit made from an older copy must not silently
     // overwrite a newer one. Only checked when the client sends its base.
     if (typeof body.base_diubah_pada === "string") {
-      const now = (await all("kegiatan", true)).find((r) => r.id === id);
+      const [now] = await cari("kegiatan", { id }, { fresh: true });
       if (!now) throw new HttpError(404, "Kegiatan tidak ditemukan");
       const sama = (Object.keys(data) as (keyof typeof data)[]).every((f) => (now[f] ?? "") === data[f]);
       // Same content already saved (a retry whose first reply got lost): done.
@@ -43,7 +43,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     await own(id);
-    const fotos = (await all("foto", true)).filter((f) => f.kegiatan_id === id);
+    const fotos = await cari("foto", { kegiatan_id: id }, { fresh: true });
     for (const f of fotos) {
       await trashFile(f.drive_file_id);
       await remove("foto", f.id);
