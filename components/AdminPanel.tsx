@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type U = { id: string; nama: string; email: string; peran: string; status: string; sekolah: string; jurusan: string; pembimbing_id: string; tgl_mulai: string; tgl_selesai: string; didaftar_pada: string };
+type U = { id: string; nama: string; email: string; peran: string; status: string; instalasi?: string; sekolah: string; jurusan: string; pembimbing_id: string; tgl_mulai: string; tgl_selesai: string; didaftar_pada: string };
 type S = { id: string; nama: string };
 type Settings = { nama_instansi: string; ukuran_kertas: string; hari_kerja: string; pustaka_publik: string; pustaka_publik_index: string };
 
@@ -83,7 +83,7 @@ export function Pendaftar({ users, pembimbing }: { users: U[]; pembimbing: S[] }
   );
 }
 
-export function DaftarPengguna({ users, pembimbing, myId }: { users: U[]; pembimbing: S[]; myId: string }) {
+export function DaftarPengguna({ users, pembimbing, myId, instalasi = [] }: { users: U[]; pembimbing: S[]; myId: string; instalasi?: { kode: string; nama: string }[] }) {
   const router = useRouter();
   const [open, setOpen] = useState("");
   const [peran, setPeran] = useState("");
@@ -151,6 +151,13 @@ export function DaftarPengguna({ users, pembimbing, myId }: { users: U[]; pembim
                 {magang && (
                   <label className="col-span-2 text-xs font-semibold text-muted">Pembimbing
                     <PilihPembimbing name="pembimbing_id" value={u.pembimbing_id} pembimbing={pembimbing.filter((p) => p.id !== u.id)} />
+                  </label>
+                )}
+                {instalasi.length > 0 && (
+                  <label className="col-span-2 text-xs font-semibold text-muted">Instalasi
+                    <select name="instalasi" defaultValue={u.instalasi || instalasi[0].kode} className="field mt-1 py-2">
+                      {instalasi.map((i) => <option key={i.kode} value={i.kode}>{i.nama}</option>)}
+                    </select>
                   </label>
                 )}
                 <label className="col-span-2 text-xs font-semibold text-muted">Nama

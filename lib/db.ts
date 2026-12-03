@@ -17,6 +17,8 @@ export const TABLES = {
     "foto_drive_id",
     // Notification kinds this person switched off, comma separated (see lib/notif.ts).
     "notif_mati",
+    // Hospital unit (absensi area, shifts and data are per installation). Empty = default.
+    "instalasi",
   ],
   kegiatan: [
     "id", "user_id", "tanggal", "jam_mulai", "jam_selesai", "uraian",

@@ -13,6 +13,18 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-03",
+    tanggal: "3 Desember 2026",
+    judul: "Absensi dengan geser Masuk dan Pulang",
+    poin: [
+      "Di Beranda ada kartu Absensi. Pilih shift, lalu geser \"Geser untuk Masuk\" saat datang dan \"Geser untuk Pulang\" saat selesai. Lokasimu dicek harus di dalam area RS.",
+      "Jam masuk tidak ada toleransi: lewat satu menit tercatat terlambat. Shift malam yang lewat tengah malam tetap dihitung satu sesi.",
+      "Kalau tidak ada sinyal, absen disimpan di HP dengan jam saat digeser, lalu terkirim sendiri begitu online.",
+      "Lupa absen pulang, izin, atau sakit? Ketuk \"Riwayat & pengajuan\". Pembimbing atau admin yang menyetujui, dan semua perubahan tercatat.",
+      "Pembimbing dan admin bisa melihat rekap harian, mingguan, dan bulanan di Pantau › Absensi, dan mencetaknya ukuran B5.",
+    ],
+  },
+  {
     id: "2026-12-01k",
     tanggal: "1 Desember 2026",
     judul: "Catat kegiatan tanpa sinyal",

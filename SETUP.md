@@ -61,3 +61,13 @@ App hanya punya akses `drive.file`: ia hanya bisa membuka file dan folder yang d
 
 Developer bisa memakai `npm run setup:token` dan `npm run setup:vapid` (lihat folder `scripts/`) sebagai pengganti langkah 3.
 Untuk itu tambahkan juga redirect URI `http://localhost:53682/oauth2callback` di OAuth client.
+
+## Absensi (Postgres di Neon)
+
+Absensi disimpan di Postgres (Neon), bukan di Google Sheets, supaya tidak ada absen yang hilang atau dobel walau banyak orang absen di menit yang sama.
+
+1. Di Neon (region **AWS Asia Pacific (Singapore)**), klik **Connect**, pilih **pooled**, salin connection string-nya.
+2. Di Vercel › Settings › Environment Variables, isi `DATABASE_URL` dengan string itu, lalu Redeploy.
+3. Buka **Admin › Absensi**. Tabel dibuat otomatis. Periksa area di peta dan jam shift.
+
+Setiap anak magang dan pembimbing punya **instalasi** (kolom `instalasi` di tab `users`; kosong = `JAM_INSTALASI` atau `utama`). Area, shift, dan hari kerja diatur per instalasi di halaman Admin, tanpa mengubah kode. Jadwal disalin ke setiap absen, jadi mengubah jam shift tidak mengubah data lama.
