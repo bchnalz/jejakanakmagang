@@ -55,7 +55,8 @@ export default async function Pantau({ searchParams }: { searchParams: Promise<{
       <div className="lg:mb-6 lg:flex lg:items-end lg:justify-between lg:gap-6">
         <div>
           <h1 className="text-2xl font-extrabold text-teal lg:text-3xl">Pantau anak magang</h1>
-          <p className="mb-4 text-sm text-muted lg:mb-0">Catatan harian bisa dilihat kapan saja. Tidak perlu verifikasi di app.</p>
+          <p className="mb-2 text-sm text-muted">Catatan harian bisa dilihat kapan saja. Tidak perlu verifikasi di app.</p>
+          <Link href="/pantau/absensi" className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-salmon px-4 py-2 text-sm font-bold text-ink shadow-sm lg:mb-0">Lihat absensi ›</Link>
         </div>
         {punyaBimbingan && (
           <div className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-teal-50 p-1 text-sm font-semibold lg:mb-0 lg:w-80 lg:shrink-0">

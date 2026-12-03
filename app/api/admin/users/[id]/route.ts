@@ -3,6 +3,7 @@ import { apiUser, handle, HttpError } from "@/lib/auth";
 import { find, nowIso, update, type User } from "@/lib/db";
 import { cleanProfil } from "@/lib/validate";
 import { cekPembimbing } from "@/lib/data";
+import { slugInstalasi } from "@/lib/absensi/store";
 
 const STATUS = ["menunggu", "aktif", "ditolak", "nonaktif"];
 const PERAN = ["magang", "pembimbing", "admin"];
@@ -32,6 +33,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (pid === target.id) throw new HttpError(400, "Pembimbing tidak boleh dirinya sendiri");
       patch.pembimbing_id = pid ? await cekPembimbing(pid) : "";
     }
+    if (b.instalasi !== undefined) patch.instalasi = slugInstalasi(String(b.instalasi));
     // Profile details (name, school, …) use the same rules as the person's own edit.
     Object.assign(patch, cleanProfil(b, patch.peran ?? target.peran, target));
     if (target.id === admin.id && (patch.status && patch.status !== "aktif" || patch.peran && patch.peran !== "admin")) {
