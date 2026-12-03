@@ -197,8 +197,8 @@ export function AbsenGeser({
   return (
     <section className="card mb-4 p-4 lg:p-5" aria-labelledby="absen-judul">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="absen-judul" className="font-bold text-teal">Absensi</h2>
-        <Link href="/absensi" className="text-xs font-semibold text-salmon-700 underline underline-offset-2">Riwayat & pengajuan</Link>
+        <h2 id="absen-judul" className="font-bold text-teal">Hari ini</h2>
+        <span suppressHydrationWarning className="text-xs font-semibold text-muted">{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" })}</span>
       </div>
 
       {lupaPulang && (

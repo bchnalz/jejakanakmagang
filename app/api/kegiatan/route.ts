@@ -6,7 +6,7 @@ import { cekPemilik, idKlien } from "@/lib/offline-server";
 
 export async function POST(req: Request) {
   return handle(async () => {
-    const user = await apiUser(["magang", "admin"]);
+    const user = await apiUser(["magang"]);
     cekPemilik(req, user);
     const body = await req.json();
     const data = cleanKegiatan(body);

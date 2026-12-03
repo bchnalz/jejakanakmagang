@@ -6,6 +6,7 @@ import { WhatsNew } from "@/components/WhatsNew";
 import { LiveRefresh, PullToRefresh } from "@/components/LiveRefresh";
 import { OfflineSync } from "@/components/OfflineSync";
 import { all } from "@/lib/db";
+import { absensiSiap } from "@/lib/absensi/store";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +17,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   // Perpustakaan tab badge for mentors and admins: works waiting for review.
   const tinjau = isStaff(user) ? (await all("karya")).filter((k) => k.status === "menunggu").length : 0;
   return (
-    <div className="mx-auto min-h-dvh max-w-md pb-28 lg:max-w-none lg:pb-12 lg:pl-64">
-      <header className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-cream/90 px-5 pb-3 pt-4 backdrop-blur lg:hidden">
+    <div className="relative isolate mx-auto min-h-dvh max-w-md pb-28 lg:max-w-none lg:pb-12 lg:pl-64">
+      {/* Mobile: a mint-to-blush wash with a coral glow behind the top of every page, fading into cream. */}
+      <div aria-hidden="true" className="atas-warna pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 lg:hidden" />
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-linear-to-r from-mint/90 to-blush/90 px-5 pb-3 pt-4 backdrop-blur lg:hidden">
         <Link href="/"><Logo /></Link>
         <Link href="/profil" className="flex items-center gap-2">
           {user.foto_url ? (
@@ -35,7 +38,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       <WhatsNew />
       <LiveRefresh />
       <PullToRefresh />
-      <BottomNav peran={user.peran} myId={user.id} nama={user.nama} fotoUrl={user.foto_url} menunggu={menunggu} tinjau={tinjau} />
+      <BottomNav peran={user.peran} myId={user.id} nama={user.nama} fotoUrl={user.foto_url} menunggu={menunggu} tinjau={tinjau} absensi={absensiSiap()} />
     </div>
   );
 }
