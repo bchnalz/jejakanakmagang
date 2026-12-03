@@ -194,8 +194,8 @@ function seedDemo(): Absen[] {
     };
   };
   for (let n = 1; n <= 6; n++) {
-    out.push(baris("u-budi", n, n === 3 ? "07:12" : "06:52", n === 4 ? null : "14:20", n === 3 ? 12 : 0));
-    out.push(n === 2 ? baris("u-sari", n, "", null, 0, "sakit", "Demam") : baris("u-sari", n, "06:58", "14:16", 0));
+    out.push(baris("u-budi", n, n === 3 ? "07:12" : "06:52", "14:20", n === 3 ? 12 : 0));
+    out.push(n === 2 ? baris("u-sari", n, "", null, 0, "sakit", "Demam") : baris("u-sari", n, n === 5 ? "07:03" : "06:58", n === 4 ? null : "14:16", n === 5 ? 3 : 0));
   }
   return out;
 }

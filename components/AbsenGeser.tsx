@@ -287,6 +287,10 @@ function Geser({ label, warna, proses, disabled, onSelesai }: { label: string; w
   const [drag, setDrag] = useState<{ start: number; max: number } | null>(null);
   const [jalan, setJalan] = useState(false);
   const KNOB = 56;
+  // The knob rolls like a wheel: rotation = distance / radius. On release it springs back (overshoot = bounce).
+  const PEGAS = "cubic-bezier(.34,1.56,.64,1)";
+  const diam = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const putar = diam ? 0 : (x / (KNOB / 2)) * (180 / Math.PI);
 
   async function jalankan() {
     if (jalan || disabled) return;
@@ -312,7 +316,7 @@ function Geser({ label, warna, proses, disabled, onSelesai }: { label: string; w
       className={`relative h-16 select-none overflow-hidden rounded-full ${warna === "teal" ? "bg-teal-50" : "bg-blush"} ${disabled ? "opacity-50" : ""}`}
       style={{ touchAction: "pan-y" }}
     >
-      <div className={`absolute inset-y-1 left-1 rounded-full ${bg} opacity-30`} style={{ width: x + KNOB, transition: drag ? "none" : "width .25s ease" }} aria-hidden="true" />
+      <div className={`absolute inset-y-1 left-1 rounded-full ${bg} opacity-30`} style={{ width: x + KNOB, transition: drag ? "none" : "width .5s cubic-bezier(.22,1,.36,1)" }} aria-hidden="true" />
       <span
         className={`pointer-events-none absolute inset-0 grid place-items-center pl-12 text-sm font-bold ${warna === "teal" ? "text-teal" : "text-salmon-700"}`}
         style={{ opacity: sibuk ? 1 : 1 - persen * 1.4 }}
@@ -325,7 +329,7 @@ function Geser({ label, warna, proses, disabled, onSelesai }: { label: string; w
         aria-label={`${label}. Tekan Enter untuk konfirmasi.`}
         disabled={disabled || sibuk}
         className={`absolute left-1 top-1 grid size-14 place-items-center rounded-full ${bg} ${fg} shadow-md outline-offset-2 active:scale-95 disabled:cursor-wait`}
-        style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform .25s ease", cursor: sibuk ? "wait" : "grab" }}
+        style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : `transform .6s ${PEGAS}`, cursor: sibuk ? "wait" : "grab" }}
         onPointerDown={(e) => {
           if (disabled || sibuk) return;
           (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -353,11 +357,17 @@ function Geser({ label, warna, proses, disabled, onSelesai }: { label: string; w
           }
         }}
       >
+        <span
+          className="grid place-items-center"
+          style={{ transform: `rotate(${sibuk ? 0 : putar}deg)`, transition: drag ? "none" : `transform .6s ${PEGAS}` }}
+          aria-hidden="true"
+        >
         {sibuk ? (
           <svg className="animate-spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" /></svg>
         ) : (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         )}
+        </span>
       </button>
     </div>
   );
