@@ -6,7 +6,7 @@ import { DEMO, demoStore } from "./demo";
 import { after } from "next/server";
 import { HttpError } from "./http-error";
 import { kueri, modeTabel, tulisBalik, type Mode } from "./pg";
-import { keDb, sqlHapus, sqlSemua, sqlTambah, sqlUbah, sqlUbahBanyak } from "./pg-sql";
+import { cocok, keDb, sqlCari, sqlHapus, sqlSemua, sqlTambah, sqlUbah, sqlUbahBanyak, type Syarat } from "./pg-sql";
 
 export { TABLES } from "./tabel";
 export type { Table, Row, User, Kegiatan, Foto, Chat, Stiker, Notif, Karya, KaryaGambar, Catatan } from "./tabel";
@@ -338,6 +338,43 @@ export async function find<T extends Table>(
   pred: (r: Row<T>) => boolean,
 ): Promise<Row<T> | undefined> {
   return (await all(table)).find(pred);
+}
+
+type Kolom<T extends Table> = (typeof TABLES)[T][number];
+
+/**
+ * Rows matching simple filters, e.g. one intern's week:
+ *   cari("kegiatan", { user_id: id, tanggal: { dari: senin, sampai: minggu } })
+ * On Neon only those rows are read (cached like `all`, cleared by every write);
+ * on Sheets it filters the cached table. `urut`/`turun`/`batas` sort and cap the list.
+ */
+export async function cari<T extends Table>(
+  table: T,
+  saring: Partial<Record<Kolom<T>, Syarat>>,
+  opsi: { fresh?: boolean; urut?: Kolom<T>; turun?: boolean; batas?: number } = {},
+): Promise<Row<T>[]> {
+  const syarat = Object.entries(saring).filter(([, v]) => v !== undefined) as [string, Syarat][];
+  // "Any of none" matches nothing: skip the round trip.
+  if (syarat.some(([, v]) => Array.isArray(v) && v.length === 0)) return [];
+  const mode = DEMO ? "sheets" : await modeOf(table);
+  if (mode === "sheets") {
+    let rows = (await all(table, opsi.fresh)).filter((r) => cocok(r as Record<string, string>, syarat));
+    if (opsi.urut) {
+      const k = opsi.urut as string;
+      const arah = opsi.turun ? -1 : 1;
+      rows = rows
+        .map((r, i) => ({ r: r as Record<string, string>, i }))
+        .sort((a, b) => arah * (a.r[k].localeCompare(b.r[k]) || a.i - b.i))
+        .map((x) => x.r as Row<T>);
+    }
+    return opsi.batas ? rows.slice(0, opsi.batas) : rows;
+  }
+  const s = sqlCari(table, syarat, { urut: opsi.urut as string | undefined, turun: opsi.turun, batas: opsi.batas });
+  if (opsi.fresh) return kueri<Row<T>>(s.text, s.params);
+  return unstable_cache(() => kueri<Row<T>>(s.text, s.params), ["pg-cari", table, SCHEMA_KEY, JSON.stringify(s)], {
+    tags: [pgTag(table)],
+    revalidate: SHARED_S,
+  })();
 }
 
 export async function insert<T extends Table>(table: T, row: Partial<Row<T>>): Promise<Row<T>> {

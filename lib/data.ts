@@ -1,5 +1,5 @@
 import "server-only";
-import { all, getSettings, type Foto, type Kegiatan, type User } from "./db";
+import { all, cari, getSettings, type Foto, type Kegiatan, type User } from "./db";
 import { addDays, weekDays } from "./week";
 import { HttpError } from "./auth";
 
@@ -7,9 +7,9 @@ export type KegiatanLengkap = Kegiatan & { fotos: Foto[] };
 
 export async function kegiatanMinggu(userId: string, monday: string): Promise<KegiatanLengkap[]> {
   const end = addDays(monday, 6);
-  const [kegiatan, fotos] = await Promise.all([all("kegiatan"), all("foto")]);
+  const kegiatan = await cari("kegiatan", { user_id: userId, tanggal: { dari: monday, sampai: end } });
+  const fotos = await cari("foto", { kegiatan_id: kegiatan.map((k) => k.id) });
   return kegiatan
-    .filter((k) => k.user_id === userId && k.tanggal >= monday && k.tanggal <= end)
     .sort((a, b) => (a.tanggal + a.jam_mulai).localeCompare(b.tanggal + b.jam_mulai))
     .map((k) => ({
       ...k,

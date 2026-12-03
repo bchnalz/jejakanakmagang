@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiUser, handle, HttpError } from "@/lib/auth";
-import { all, find, insert, newId, nowIso } from "@/lib/db";
+import { cari, find, insert, newId, nowIso } from "@/lib/db";
 import { folderPath, uploadFile } from "@/lib/drive";
 import { mondayOf } from "@/lib/week";
 import { readImage } from "@/lib/upload";
@@ -26,14 +26,14 @@ export async function POST(req: Request) {
     cekPemilik(req, user);
 
     if (idFoto) {
-      const ada = (await all("foto", true)).find((f) => f.id === idFoto);
+      const [ada] = await cari("foto", { id: idFoto }, { fresh: true });
       if (ada) {
         if (ada.kegiatan_id !== k.id) throw new HttpError(409, "ID foto sudah dipakai");
         return NextResponse.json({ ok: true, foto: ada, ulang: true });
       }
     }
 
-    const existing = (await all("foto", true)).filter((f) => f.kegiatan_id === k.id);
+    const existing = await cari("foto", { kegiatan_id: k.id }, { fresh: true });
     if (existing.length >= MAX_FOTO) throw new HttpError(400, `Maksimal ${MAX_FOTO} foto per kegiatan`);
 
     const owner = (await find("users", (u) => u.id === k.user_id))!;

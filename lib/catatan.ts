@@ -1,5 +1,5 @@
 import "server-only";
-import { all } from "./db";
+import { all, cari } from "./db";
 import { addDays } from "./week";
 
 export const MAX_CATATAN = 500;
@@ -18,7 +18,10 @@ export type CatatanTampil = {
 /** Notes and "sudah dibaca" marks on one intern's week, oldest first, with the author's name. */
 export async function catatanMinggu(magangId: string, monday: string): Promise<CatatanTampil[]> {
   const end = addDays(monday, 6);
-  const [rows, users] = await Promise.all([all("catatan"), all("users")]);
+  const [rows, users] = await Promise.all([
+    cari("catatan", { magang_id: magangId, tanggal: { dari: monday, sampai: end } }),
+    all("users"),
+  ]);
   const nama = new Map(users.map((u) => [u.id, u.nama]));
   return rows
     .filter((c) => c.magang_id === magangId && c.tanggal >= monday && c.tanggal <= end && (c.jenis === "catatan" || c.jenis === "dibaca"))

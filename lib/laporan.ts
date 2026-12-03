@@ -1,5 +1,5 @@
 import "server-only";
-import { all, getSettings, type User } from "./db";
+import { all, cari, getSettings, type User } from "./db";
 import type { KegiatanLengkap } from "./data";
 import { addDays, batasBulan, hariAntara, mondayOf, namaBulan, tanggalPanjang, tanggalPendek, urutanHari } from "./week";
 
@@ -32,7 +32,8 @@ export function periodeBulan(bulan: string): Periode {
  */
 export async function kegiatanPeriode(userIds: string[], p: Periode): Promise<Map<string, KegiatanLengkap[]>> {
   const ids = new Set(userIds);
-  const [kegiatan, fotos] = await Promise.all([all("kegiatan"), all("foto")]);
+  const kegiatan = await cari("kegiatan", { user_id: userIds, tanggal: { dari: p.mulai, sampai: p.selesai } });
+  const fotos = await cari("foto", { kegiatan_id: kegiatan.map((k) => k.id) });
   const fotoPer = new Map<string, typeof fotos>();
   for (const f of fotos) {
     if (!ids.has(f.user_id)) continue;
