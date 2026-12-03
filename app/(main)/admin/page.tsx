@@ -9,7 +9,7 @@ import { pushEnabled } from "@/lib/push";
 import { absensiSiap, bacaPengaturan, daftarInstalasi, instalasiOf } from "@/lib/absensi/store";
 import { EditorArea, EditorShift, KelolaInstalasi } from "@/components/AdminAbsensi";
 import { PanelMigrasi, type BarisStatus } from "@/components/AdminMigrasi";
-import { dbUrl, semuaStatus } from "@/lib/pg";
+import { dbUrl, paksaSheets, semuaStatus } from "@/lib/pg";
 
 export const metadata = { title: "Admin" };
 
@@ -43,7 +43,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     : null;
   // Moving data from Sheets to Neon (Admin › Migrasi). Errors here must not break the Admin page.
   const migrasi = dbUrl()
-    ? await semuaStatus().then((s) => s as unknown as BarisStatus[]).catch((e) => ({ galat: String(e?.message ?? e) }))
+    ? await semuaStatus()
+        // JAM_DB=sheets (emergency switch): the app is on Sheets whatever the table says.
+        .then((s) => (paksaSheets() ? s.map((x) => ({ ...x, mode: "sheets" as const })) : s) as unknown as BarisStatus[]).catch((e) => ({ galat: String(e?.message ?? e) }))
     : null;
   const pick = (u: (typeof users)[number]) => ({
     instalasi: u.instalasi,

@@ -1,7 +1,7 @@
 import "server-only";
 import { TABLES, type Table, type Row } from "./tabel";
 import { lupakanCache, sheetsLangsung } from "./db";
-import { aturMode, kueri, lupakanTulisBalik, semuaStatus, simpanLaporan, transaksi, type Mode } from "./pg";
+import { aturMode, kueri, lupakanTulisBalik, paksaSheets, semuaStatus, simpanLaporan, transaksi, type Mode } from "./pg";
 import { keDb, kunciApp, q, sqlHapusSelain, sqlSemua, sqlTambah } from "./pg-sql";
 
 /**
@@ -139,6 +139,8 @@ export async function barisYatim(): Promise<{ apa: string; jumlah: number }[]> {
 }
 
 async function modeSemua(): Promise<Record<Table, Mode>> {
+  // With JAM_DB=sheets the app runs on Sheets whatever the table says, so Sheets is the source.
+  if (paksaSheets()) return Object.fromEntries(URUTAN.map((t) => [t, "sheets"])) as Record<Table, Mode>;
   return Object.fromEntries((await semuaStatus()).map((s) => [s.tabel, s.mode])) as Record<Table, Mode>;
 }
 
@@ -186,6 +188,7 @@ export async function pindahSemua(oleh: string, paksa = false): Promise<HasilPin
 
 /** Writes Neon's rows over the sheet tabs (for tables on Neon). */
 export async function samakanSheets(): Promise<{ tabel: Table; baris: number }[]> {
+  if (paksaSheets()) throw new Error("JAM_DB=sheets aktif: Sheets sedang dipakai langsung, jadi tidak ditimpa.");
   const mode = await modeSemua();
   const out: { tabel: Table; baris: number }[] = [];
   for (const t of URUTAN.filter((x) => mode[x] === "neon")) {

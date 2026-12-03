@@ -81,4 +81,4 @@ Setelah `DATABASE_URL` terisi, kartu **Database · migrasi ke Neon** muncul di h
 3. Setelah pindah, setiap perubahan tetap disalin ke Sheets sebagai cadangan (bisa dimatikan). Jangan ubah Sheets dengan tangan lagi: perubahan itu tidak terlihat di aplikasi.
 4. **Kembalikan ke Sheets**: menulis data terbaru dari Neon ke Sheets, lalu aplikasi memakai Sheets lagi.
 
-Darurat (misalnya tidak bisa membuka Admin): isi `JAM_DB=sheets` di Vercel lalu Redeploy. Semua tabel dibaca dari Sheets lagi. Perubahan yang belum sempat tersalin ke Sheets bisa disusulkan nanti lewat **Samakan Sheets** setelah variabel itu dihapus.
+Darurat (misalnya halaman Admin tidak bisa dibuka): isi `JAM_DB=sheets` di Vercel lalu Redeploy. Aplikasi langsung memakai Sheets lagi, dan data baru masuk ke Sheets. Untuk kembali ke Neon: saat sepi, tekan **Pindahkan semua ke Neon** di Admin (Neon disalin ulang dari Sheets), lalu hapus `JAM_DB` dan Redeploy. Jangan tekan **Samakan Sheets** selama `JAM_DB=sheets`, karena itu menimpa Sheets dengan data Neon yang lebih lama.
