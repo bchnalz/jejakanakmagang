@@ -1,6 +1,6 @@
 import type { Absen, Pengajuan } from "@/lib/absensi/store";
 import type { HariRekap } from "@/lib/absensi/layanan";
-import { LABEL_STATUS, WARNA_STATUS, menitTeks, type Jumlah, type StatusHari } from "@/lib/absensi/rekap";
+import { LABEL_STATUS, WARNA_STATUS, menitPendek, menitTeks, type Jumlah, type StatusHari } from "@/lib/absensi/rekap";
 import { jamWib } from "@/lib/absensi/jadwal";
 import { hari, tanggalPanjang, tanggalPendek } from "@/lib/week";
 
@@ -62,11 +62,11 @@ export function TabelHari({ hari: list, namaShift }: { hari: HariRekap[]; namaSh
               <td className="hidden px-1 py-2 sm:table-cell">{row?.shift ? namaShift[row.shift] ?? row.shift : "–"}</td>
               <td className="whitespace-nowrap px-1 py-2">
                 {row?.masuk_pada ? <>{jamWib(row.masuk_pada)}<TandaOffline r={row} jenis="masuk" /></> : "–"}
-                {row && row.terlambat_menit > 0 && <div className="text-[11px] text-salmon-700">+{menitTeks(row.terlambat_menit)}</div>}
+                {row && row.terlambat_menit > 0 && <div className="text-[11px] text-salmon-700" title="terlambat">+{menitPendek(row.terlambat_menit)}</div>}
               </td>
               <td className="whitespace-nowrap px-1 py-2">
                 {row?.pulang_pada ? <>{jamWib(row.pulang_pada)}<TandaOffline r={row} jenis="pulang" /></> : "–"}
-                {row && row.pulang_cepat_menit > 0 && <div className="text-[11px] text-salmon-700">−{menitTeks(row.pulang_cepat_menit)} lebih awal</div>}
+                {row && row.pulang_cepat_menit > 0 && <div className="text-[11px] text-salmon-700" title="pulang lebih awal">−{menitPendek(row.pulang_cepat_menit)}</div>}
               </td>
               <td className="px-1 py-2">
                 <ChipStatus s={status} kecil />

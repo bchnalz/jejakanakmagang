@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { menitTeks } from "@/lib/absensi/rekap";
 
 // Beranda card: "Geser untuk Masuk" / "Geser untuk Pulang".
 // The phone only reads GPS; the server decides whether the point is inside the area.
@@ -101,6 +102,7 @@ export function AbsenGeser({
         try {
           await kirim({ jenis: a.jenis, shift: a.shift, lat: a.lat, lng: a.lng, akurasi: a.akurasi, offline: true, waktu: a.waktu, sesi_id: a.sesi_id });
           berubah = true;
+          setPesan({ teks: `Absen ${a.jenis} pukul ${jam(a.waktu)} yang tersimpan tanpa sinyal sudah terkirim.`, jenis: "ok" });
         } catch (e) {
           if (e instanceof Jaringan) break;
           setPesan({ teks: `Absen ${a.jenis} pukul ${jam(a.waktu)} yang tersimpan ditolak: ${(e as Error).message}`, jenis: "galat" });
@@ -170,7 +172,7 @@ export function AbsenGeser({
       setPesan({
         teks:
           data.jenis === "masuk"
-            ? `Masuk tercatat pukul ${jam(a.masuk_pada)}${a.terlambat_menit ? `, terlambat ${a.terlambat_menit} menit` : ", tepat waktu"}.`
+            ? `Masuk tercatat pukul ${jam(a.masuk_pada)}${a.terlambat_menit ? `, terlambat ${menitTeks(a.terlambat_menit)}` : ", tepat waktu"}.`
             : `Pulang tercatat pukul ${jam(a.pulang_pada)}. Hati-hati di jalan!`,
         jenis: "ok",
       });
@@ -233,7 +235,7 @@ export function AbsenGeser({
                 <dt className="text-xs text-muted">Masuk {s ? `· ${s.nama}` : ""}</dt>
                 <dd className="font-bold text-teal">
                   {sesi?.masuk_pada || selesai?.masuk_pada ? jam(sesi?.masuk_pada || selesai?.masuk_pada) : antreMasuk ? `${jam(antreMasuk.waktu)} ⏳` : "–"}
-                  {(sesi || selesai)?.terlambat_menit ? <span className="ml-1 text-xs font-semibold text-salmon-700">terlambat {(sesi || selesai)!.terlambat_menit} mnt</span> : null}
+                  {(sesi || selesai)?.terlambat_menit ? <span className="block text-xs font-semibold text-salmon-700">terlambat {menitTeks((sesi || selesai)!.terlambat_menit)}</span> : null}
                 </dd>
               </div>
               <div className="rounded-xl bg-mint-50 p-2.5">
