@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { readSession, type Session } from "./session";
 import { find, type User } from "./db";
+import { HttpError } from "./http-error";
 
 export type Me = { session: Session; user: User | undefined };
 
@@ -25,11 +26,7 @@ export async function requireActive(roles?: User["peran"][]): Promise<User> {
   return me.user;
 }
 
-export class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
+export { HttpError };
 
 /** For API routes. */
 export async function apiUser(roles?: User["peran"][]): Promise<User> {

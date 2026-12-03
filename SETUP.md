@@ -71,3 +71,14 @@ Absensi disimpan di Postgres (Neon), bukan di Google Sheets, supaya tidak ada ab
 3. Buka **Admin › Absensi**. Tabel dibuat otomatis. Periksa area di peta dan jam shift.
 
 Setiap anak magang dan pembimbing punya **instalasi** (kolom `instalasi` di tab `users`; kosong = `JAM_INSTALASI` atau `utama`). Area, shift, dan hari kerja diatur per instalasi di halaman Admin, tanpa mengubah kode. Jadwal disalin ke setiap absen, jadi mengubah jam shift tidak mengubah data lama.
+
+## Pindah semua data ke Neon (Admin › Migrasi)
+
+Setelah `DATABASE_URL` terisi, kartu **Database · migrasi ke Neon** muncul di halaman Admin.
+
+1. **Salin uji dari Sheets**: aman kapan saja. Sheets hanya dibaca, aplikasi tetap memakai Sheets. Tabel menunjukkan jumlah baris di Sheets dan Neon, serta nilai yang tidak bisa disalin (misalnya tanggal yang diketik manual). Perbaiki di Sheets lalu salin lagi; hasilnya selalu sama, tidak pernah ganda.
+2. **Pindahkan semua ke Neon**: simpan data ditahan sekitar 1 menit, semua tab disalin sekali lagi, jumlahnya dicocokkan, lalu aplikasi memakai Neon. Kalau ada yang tidak cocok, pemindahan dibatalkan otomatis dan aplikasi tetap di Sheets.
+3. Setelah pindah, setiap perubahan tetap disalin ke Sheets sebagai cadangan (bisa dimatikan). Jangan ubah Sheets dengan tangan lagi: perubahan itu tidak terlihat di aplikasi.
+4. **Kembalikan ke Sheets**: menulis data terbaru dari Neon ke Sheets, lalu aplikasi memakai Sheets lagi.
+
+Darurat (misalnya tidak bisa membuka Admin): isi `JAM_DB=sheets` di Vercel lalu Redeploy. Semua tabel dibaca dari Sheets lagi. Perubahan yang belum sempat tersalin ke Sheets bisa disusulkan nanti lewat **Samakan Sheets** setelah variabel itu dihapus.
