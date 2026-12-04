@@ -49,7 +49,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
   ]);
   const milik = shiftMilik(peng.shift, kodeShift);
   const namaShift = Object.fromEntries(peng.shift.map((s) => [s.kode, s.nama]));
-  const shifts = peng.shift.filter((s) => s.aktif).map(({ kode, nama, masuk, pulang }) => ({ kode, nama, masuk, pulang }));
+  const shifts = peng.shift.filter((s) => s.aktif).map(({ kode, nama, masuk, pulang, hari }) => ({ kode, nama, masuk, pulang, hari }));
   const nama = Object.fromEntries(users.map((u) => [u.id, u.nama]));
   const base = `/absensi?${staff ? `u=${owner.id}&` : ""}bulan=`;
   const menunggu = pengajuan.filter((p) => p.status === "menunggu");

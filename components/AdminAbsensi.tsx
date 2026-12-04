@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import "leaflet/dist/leaflet.css";
 import type { Map as LMap, Marker, Polygon, LeafletMouseEvent } from "leaflet";
 import { diDalam, jarakKeArea, type Titik } from "@/lib/absensi/geo";
-import type { Shift } from "@/lib/absensi/jadwal";
+import { NAMA_HARI, type Shift } from "@/lib/absensi/jadwal";
 
 async function simpan(body: Record<string, unknown>) {
   const r = await fetch("/api/admin/absensi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -189,6 +189,7 @@ export function EditorShift({ instalasi, shift: awal, hariKerja }: { instalasi: 
               {s.pulang && s.masuk && s.pulang <= s.masuk && <span className="text-muted">· lewat tengah malam, dihitung satu sesi</span>}
               {!awal[i] && <button type="button" className="ml-auto text-salmon-700 underline" onClick={() => setList((l) => l.filter((_, j) => j !== i))}>Buang</button>}
             </label>
+            <JamPerHari s={s} ubah={(hari) => ubah(i, { hari })} />
           </li>
         ))}
       </ul>
@@ -213,6 +214,43 @@ export function EditorShift({ instalasi, shift: awal, hariKerja }: { instalasi: 
       >
         {busy ? "Menyimpan…" : "Simpan shift"}
       </button>
+    </div>
+  );
+}
+
+/** Different hours on some weekdays (e.g. Normal: Jumat 07.30–11.30, Sabtu 07.00–12.30). */
+function JamPerHari({ s, ubah }: { s: Shift; ubah: (hari: Shift["hari"]) => void }) {
+  const hari = s.hari ?? {};
+  const kunci = Object.keys(hari).sort();
+  const bebas = NAMA_HARI.map((_, k) => String(k)).filter((k) => !hari[k]);
+  const set = (k: string, v: { masuk: string; pulang: string } | null) => {
+    const baru = { ...hari };
+    if (v) baru[k] = v;
+    else delete baru[k];
+    ubah(baru);
+  };
+  return (
+    <div className="col-span-2 space-y-1.5">
+      {kunci.map((k) => (
+        <div key={k} className="grid grid-cols-[1fr_1fr_auto] items-center gap-1.5 rounded-lg bg-white/60 p-1.5 text-xs">
+          <select
+            value={k}
+            onChange={(e) => { const v = hari[k]; const baru = { ...hari }; delete baru[k]; baru[e.target.value] = v; ubah(baru); }}
+            className="field col-span-2 py-1.5 text-xs"
+            aria-label="Hari"
+          >
+            {NAMA_HARI.map((n, j) => (String(j) === k || !hari[String(j)]) && <option key={j} value={String(j)}>{n}</option>)}
+          </select>
+          <button type="button" className="px-1 text-salmon-700" onClick={() => set(k, null)} aria-label={`Hapus jam ${NAMA_HARI[Number(k)]}`}>✕</button>
+          <input type="time" value={hari[k].masuk} onChange={(e) => set(k, { ...hari[k], masuk: e.target.value })} className="field py-1.5" aria-label={`Masuk ${NAMA_HARI[Number(k)]}`} />
+          <input type="time" value={hari[k].pulang} onChange={(e) => set(k, { ...hari[k], pulang: e.target.value })} className="field py-1.5" aria-label={`Pulang ${NAMA_HARI[Number(k)]}`} />
+        </div>
+      ))}
+      {bebas.length > 0 && (
+        <button type="button" className="text-xs font-semibold text-teal underline" onClick={() => set(bebas.includes("4") ? "4" : bebas[0], { masuk: s.masuk, pulang: s.pulang })}>
+          + Jam berbeda di hari tertentu
+        </button>
+      )}
     </div>
   );
 }

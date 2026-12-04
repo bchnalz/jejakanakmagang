@@ -4,7 +4,7 @@ import { all, getSettings, type User } from "../db";
 import { hariAntara, urutanHari } from "../week";
 import { hitung, statusHari, type StatusHari } from "./rekap";
 import { diDalam, jarakKeArea, type Titik } from "./geo";
-import { isJam, jadwalSesi, menitLewat, sesiUntukMasuk, shiftMilik, waktuWib, type Shift, PULANG_SAMPAI_MENIT } from "./jadwal";
+import { isJam, jadwalSesi, jamHari, menitLewat, sesiUntukMasuk, shiftMilik, waktuWib, type Shift, PULANG_SAMPAI_MENIT } from "./jadwal";
 import {
   absenBanyak, absenById, absenPada, absensiSiap, bacaPengaturan, instalasiOf, catatLog, isiPulang, pengajuanById, putuskanPengajuan, sesiTerbuka, shiftUser, aturShiftUser,
   tambahMasuk, tambahPengajuan, tulisAbsen, type Absen, type Pengajuan,
@@ -242,7 +242,7 @@ export async function dataKartuAbsen(user: User) {
     rowHariIni?.status === "izin" ? "Hari ini tercatat izin." : rowHariIni?.status === "sakit" ? "Hari ini tercatat sakit. Semoga lekas sembuh!" : undefined;
   return {
     // Only the intern's own shift is shown.
-    shifts: milik ? [{ kode: milik.kode, nama: milik.nama, masuk: milik.masuk, pulang: milik.pulang }] : [],
+    shifts: milik ? [{ kode: milik.kode, nama: milik.nama, ...jamHari(milik, hariIni) }] : [],
     saran: milik?.kode ?? "",
     sesi: pick(masihBuka),
     selesai: !masihBuka && rowHariIni?.pulang_pada ? pick(rowHariIni) : null,

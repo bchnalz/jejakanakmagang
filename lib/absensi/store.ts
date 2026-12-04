@@ -2,7 +2,7 @@ import "server-only";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { DEMO } from "../demo";
 import { AREA_AWAL, type Titik } from "./geo";
-import { SHIFT_AWAL, type Shift } from "./jadwal";
+import { HARI_NORMAL_AWAL, SHIFT_AWAL, type Shift } from "./jadwal";
 import { SKEMA } from "./skema";
 
 /**
@@ -205,6 +205,15 @@ const now = () => new Date().toISOString();
 
 // ---------- Settings (area + shifts) ----------
 
+/**
+ * Shifts saved before weekday hours existed have no `hari`: Normal then gets its
+ * Friday/Saturday hours. Once the admin saves shifts, `hari` is always present
+ * (possibly empty), so their choice is kept as is.
+ */
+function lengkapiShift(list: Shift[]): Shift[] {
+  return list.map((s) => (s.hari === undefined && s.kode === "normal" ? { ...s, hari: HARI_NORMAL_AWAL } : s));
+}
+
 export async function bacaPengaturan(ins: string): Promise<PengaturanAbsen> {
   const bawaan: PengaturanAbsen = { nama: "", area: AREA_AWAL, shift: SHIFT_AWAL, hari_kerja: null, diubah_oleh: "", diubah_pada: null };
   if (DEMO) return demo().pengaturan[ins] ?? bawaan;
@@ -214,7 +223,7 @@ export async function bacaPengaturan(ins: string): Promise<PengaturanAbsen> {
     nama: r.nama ?? "",
     hari_kerja: r.hari_kerja === 5 || r.hari_kerja === 6 || r.hari_kerja === 7 ? r.hari_kerja : null,
     area: Array.isArray(r.area) && r.area.length >= 3 ? r.area : AREA_AWAL,
-    shift: Array.isArray(r.shift) && r.shift.length ? r.shift : SHIFT_AWAL,
+    shift: Array.isArray(r.shift) && r.shift.length ? lengkapiShift(r.shift) : SHIFT_AWAL,
     diubah_oleh: r.diubah_oleh ?? "",
     diubah_pada: r.diubah_pada,
   };
