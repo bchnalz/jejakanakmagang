@@ -29,6 +29,8 @@ export function CetakStyle({ ukuran, rapat, kaki }: { ukuran: Ukuran; rapat?: bo
     .koran-foto { width: ${3 * (k.fotoW + 3) + 1}mm; }
     .koran-foto-grid { grid-template-columns: repeat(3, 1fr); }
     .foto-koran { width: 100%; height: ${k.fotoH + 3}mm; }
+    .sampul-isi { height: ${k.h - M.top - M.bottom - 1}mm; }
+    .kolase { height: ${Math.round((k.w - M.left - M.right) * 0.36)}mm; }
     .koran-2kol { column-count: 2; column-gap: 4mm; column-rule: 0.4px solid #999; }
     .koran-2kol .foto-koran { height: ${k.fotoH + 3}mm; }
     @media print {

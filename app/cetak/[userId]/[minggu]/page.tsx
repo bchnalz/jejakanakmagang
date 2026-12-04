@@ -53,7 +53,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
 
   return (
     <div className="min-h-dvh bg-[#dfe7e8] pb-10 print:bg-white print:pb-0">
-      <CetakStyle ukuran={ukuran} rapat={sp.gaya?.startsWith("koran")} kaki={sp.gaya?.startsWith("koran") ? `${owner.nama} · ${labelPeriode(p, days)}` : undefined} />
+      <CetakStyle ukuran={ukuran} rapat={!!sp.gaya} kaki={sp.gaya ? `${owner.nama} · ${labelPeriode(p, days)}` : undefined} />
       <PrintToolbar
         ukuran={ukuran}
         basePath={`${base}/${p.mulai}`}
@@ -68,10 +68,13 @@ export default async function CetakMingguan({ params, searchParams }: P) {
         alt={{ href: `${base}/bulan/${p.mulai.slice(0, 7)}${qs ? `?${qs}` : ""}`, label: "Laporan bulanan" }}
       />
       <KertasCetak>
-        {sp.gaya?.startsWith("koran") ? (
+        {sp.gaya ? (
           <LaporanKoran
             owner={owner} instansi={settings.nama_instansi} periode={p} label={labelPeriode(p, days)} days={days} items={items} foto={foto}
-            duaKolom={sp.gaya === "koran2"}
+            duaKolom={sp.gaya === "koran2" || sp.gaya === "sampul"}
+            sampul={sp.gaya === "sampul"}
+            namaKoran="RSUD R.T. Notopuro"
+            pembimbing={pembimbing?.nama}
             {...(sp.gaya !== "koran" ? CONTOH : {})}
           />
         ) : (
