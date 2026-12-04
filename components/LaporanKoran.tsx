@@ -26,8 +26,8 @@ function ruanganHari(list: KegiatanLengkap[]) {
 
 /**
  * Newspaper-style printed report (after Indonesian dailies such as Kompas):
- * nameplate, byline, three narrow columns with hairline rules, a headline per
- * day, and small photos with a one-line caption under each activity.
+ * nameplate, byline, a headline per day, and each activity as a full-width row
+ * with its steps one per line and small photos with a caption on the right.
  */
 export function LaporanKoran({
   owner,
@@ -69,37 +69,37 @@ export function LaporanKoran({
         </div>
       </header>
 
-      <div className="koran-kolom mt-[2mm] text-[8pt] leading-[1.25]">
+      <div className="mt-[1.5mm] text-[8.3pt] leading-[1.22]">
         {days.map((d) => {
           const list = items.filter((x) => x.tanggal === d);
           if (list.length === 0) return null;
           return (
-            <article key={d} className="mb-[2.5mm]">
+            <article key={d} className="mb-[2mm]">
               <div className="break-after-avoid border-t-[2px] border-black pt-[0.5mm] text-[6.5pt] font-bold uppercase tracking-wider" style={sans}>
                 {hari(d)}, {tanggalPanjang(d)}
               </div>
-              <h2 className="mb-[0.8mm] break-after-avoid text-[10.5pt] font-bold leading-[1.12]">{judulHari(list)}</h2>
+              <h2 className="mb-[0.8mm] break-after-avoid text-[10pt] font-bold leading-[1.1]">{judulHari(list)}</h2>
               {list.map((x) => {
                 const fs = foto ? x.fotos : [];
                 const tempat = [x.ruangan, jamDari(x)].filter(Boolean).join(", ");
                 return (
-                  <div key={x.id} className="mb-[1mm]">
-                    <p className="whitespace-pre-line">
+                  <div key={x.id} className={`mb-[1mm] ${fs.length ? "flex items-start gap-[3mm]" : ""}`}>
+                    <p className="min-w-0 flex-1 whitespace-pre-line">
                       {tempat && <span className="text-[7pt] font-bold uppercase" style={sans}>{tempat} — </span>}
                       {x.kategori && <span className="italic">[{x.kategori}] </span>}
                       {rapat(x.uraian)}
                       {!foto && x.fotos.length > 0 && <span className="text-neutral-500"> (foto: {x.fotos.length})</span>}
                     </p>
                     {fs.length > 0 && (
-                      <figure className="mt-[0.8mm] break-inside-avoid">
-                        <div className="grid grid-cols-2 gap-[0.8mm]">
+                      <figure className="koran-foto shrink-0">
+                        <div className="koran-foto-grid grid gap-[0.8mm]">
                           {fs.map((f) => (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img key={f.id} src={`/api/foto/${f.id}`} alt="" className="foto-koran w-full object-cover" data-cetak-foto="" />
+                            <img key={f.id} src={`/api/foto/${f.id}`} alt="" className="foto-koran object-cover" data-cetak-foto="" />
                           ))}
                         </div>
                         <figcaption className="mt-[0.3mm] text-[6pt] leading-tight text-neutral-700" style={sans}>
-                          {fs.map((f) => f.keterangan).filter(Boolean).join("; ") || `Dokumentasi kegiatan${x.ruangan ? ` di ${x.ruangan}` : ""}.`}
+                          {fs.map((f) => f.keterangan).filter(Boolean).join("; ") || `Dok. ${x.ruangan || "kegiatan"}`}
                         </figcaption>
                       </figure>
                     )}
