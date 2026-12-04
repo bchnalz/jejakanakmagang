@@ -5,10 +5,11 @@ import { hariPeriode, jumlahHariKerja, kegiatanPeriode, labelPeriode, namaBerkas
 import { addDays, isDate, mingguKe } from "@/lib/week";
 import { PrintToolbar } from "@/components/PrintToolbar";
 import { CetakStyle, KertasCetak, LaporanCetak, ukuranDari } from "@/components/LaporanCetak";
+import { LaporanKoran } from "@/components/LaporanKoran";
 
 export const dynamic = "force-dynamic";
 
-type P = { params: Promise<{ userId: string; minggu: string }>; searchParams: Promise<{ ukuran?: string; foto?: string }> };
+type P = { params: Promise<{ userId: string; minggu: string }>; searchParams: Promise<{ ukuran?: string; foto?: string; gaya?: string }> };
 
 export async function generateMetadata({ params }: P) {
   const { userId, minggu } = await params;
@@ -54,6 +55,9 @@ export default async function CetakMingguan({ params, searchParams }: P) {
         alt={{ href: `${base}/bulan/${p.mulai.slice(0, 7)}${qs ? `?${qs}` : ""}`, label: "Laporan bulanan" }}
       />
       <KertasCetak>
+        {sp.gaya?.startsWith("koran") ? (
+          <LaporanKoran owner={owner} instansi={settings.nama_instansi} periode={p} label={labelPeriode(p, days)} days={days} items={items} foto={foto} varian={sp.gaya === "koran2" ? 2 : 1} />
+        ) : (
         <LaporanCetak
           owner={owner}
           pembimbing={pembimbing?.nama ?? ""}
@@ -64,6 +68,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
           items={items}
           foto={foto}
         />
+        )}
       </KertasCetak>
     </div>
   );
