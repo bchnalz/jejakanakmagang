@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { teksJam } from "@/lib/absensi/jadwal";
 
-type ShiftOpsi = { kode: string; nama: string; masuk: string; pulang: string };
+type ShiftOpsi = { kode: string; nama: string; masuk: string; pulang: string; hari?: Record<string, { masuk: string; pulang: string }> };
 
 const JENIS = [
   { v: "koreksi", l: "Koreksi jam", d: "Lupa absen masuk/pulang, atau jamnya salah" },
@@ -82,7 +83,7 @@ export function FormPengajuan({
         <>
           <label className="label block">Shift
             <select name="shift" required className="field mt-1" defaultValue={shifts[0]?.kode}>
-              {shifts.map((s) => <option key={s.kode} value={s.kode}>{s.nama} ({s.masuk.replace(":", ".")}–{s.pulang.replace(":", ".")})</option>)}
+              {shifts.map((s) => <option key={s.kode} value={s.kode}>{s.nama} ({teksJam(s)})</option>)}
             </select>
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -131,7 +132,7 @@ export function PutuskanPengajuan({ id }: { id: string }) {
 }
 
 /** Mentor/admin: pick the intern's shift. Saved at once; lateness is measured against it. */
-export function PilihShift({ userId, shifts, awal }: { userId: string; shifts: { kode: string; nama: string; masuk: string; pulang: string }[]; awal: string }) {
+export function PilihShift({ userId, shifts, awal }: { userId: string; shifts: ShiftOpsi[]; awal: string }) {
   const router = useRouter();
   const [nilai, setNilai] = useState(awal);
   const [busy, setBusy] = useState(false);
@@ -155,7 +156,7 @@ export function PilihShift({ userId, shifts, awal }: { userId: string; shifts: {
     <div className={`busy-dim ${busy ? "is-busy" : ""}`}>
       <select value={nilai} onChange={(e) => simpan(e.target.value)} disabled={busy} className="field py-2" aria-label="Shift anak magang">
         {shifts.map((s) => (
-          <option key={s.kode} value={s.kode}>{s.nama} ({s.masuk.replace(":", ".")}–{s.pulang.replace(":", ".")})</option>
+          <option key={s.kode} value={s.kode}>{s.nama} ({teksJam(s)})</option>
         ))}
       </select>
       {pesan && <p className={`mt-1 text-xs ${pesan === "Tersimpan" ? "text-teal" : "text-salmon-700"}`}>{pesan}</p>}

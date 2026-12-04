@@ -244,7 +244,7 @@ export function AbsenGeser({
                 </dd>
               </div>
               <div className="rounded-xl bg-mint-50 p-2.5">
-                <dt className="text-xs text-muted">Pulang {s ? `· jadwal ${s.pulang.replace(":", ".")}` : ""}</dt>
+                <dt className="text-xs text-muted">Pulang {(sesi || selesai)?.jadwal_pulang ? `· jadwal ${jam((sesi || selesai)!.jadwal_pulang)}` : s ? `· jadwal ${s.pulang.replace(":", ".")}` : ""}</dt>
                 <dd className="font-bold text-teal">{selesai?.pulang_pada && mode === "selesai" && !antrePulang ? jam(selesai.pulang_pada) : antrePulang ? `${jam(antrePulang.waktu)} ⏳` : "–"}</dd>
               </div>
             </dl>
