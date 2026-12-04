@@ -9,23 +9,25 @@ export const KERTAS = {
   A4: { w: 210, h: 297, fotoW: 19, fotoH: 14 },
 } as const;
 export type Ukuran = keyof typeof KERTAS;
-const M = { top: 10, right: 10, bottom: 10, left: 20 };
+const M_BIASA = { top: 10, right: 10, bottom: 10, left: 20 };
+/** Tight margins for the newspaper-style weekly report: just room for staples on the left. */
+const M_RAPAT = { top: 7, right: 6, bottom: 7, left: 10 };
 
 export function ukuranDari(q: string | undefined, bawaan: string): Ukuran {
   return q === "A4" || q === "B5" ? q : bawaan === "A4" ? "A4" : "B5";
 }
 
 /** Page CSS for the print and "Save as PDF" output. Rendered once per page. */
-export function CetakStyle({ ukuran }: { ukuran: Ukuran }) {
+export function CetakStyle({ ukuran, rapat }: { ukuran: Ukuran; rapat?: boolean }) {
   const k = KERTAS[ukuran];
+  const M = rapat ? M_RAPAT : M_BIASA;
   const css = `
     @page { size: ${k.w}mm ${k.h}mm; margin: ${M.top}mm ${M.right}mm ${M.bottom}mm ${M.left}mm; }
     .sheet { width: ${k.w}mm; min-height: ${k.h}mm; padding: ${M.top}mm ${M.right}mm ${M.bottom}mm ${M.left}mm; }
     .foto-grid { grid-template-columns: repeat(2, ${k.fotoW}mm); }
     .foto-kecil { width: ${k.fotoW}mm; height: ${k.fotoH}mm; }
-    .koran-kolom { column-count: 2; column-gap: 5mm; column-rule: 0.4px solid #999; }
-    .foto-koran { height: ${k.fotoH + 2}mm; }
-    .foto-utama { height: ${ukuran === "A4" ? 48 : 40}mm; }
+    .koran-kolom { column-count: 3; column-gap: 3.5mm; column-rule: 0.4px solid #888; }
+    .foto-koran { height: ${k.fotoH + 4}mm; }
     @media print {
       html, body { background: #fff !important; }
       .sheet { width: auto; min-height: 0; padding: 0; margin: 0 !important; box-shadow: none !important; }

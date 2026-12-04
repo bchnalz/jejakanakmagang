@@ -40,7 +40,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
 
   return (
     <div className="min-h-dvh bg-[#dfe7e8] pb-10 print:bg-white print:pb-0">
-      <CetakStyle ukuran={ukuran} />
+      <CetakStyle ukuran={ukuran} rapat={sp.gaya?.startsWith("koran")} />
       <PrintToolbar
         ukuran={ukuran}
         basePath={`${base}/${p.mulai}`}
@@ -56,7 +56,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
       />
       <KertasCetak>
         {sp.gaya?.startsWith("koran") ? (
-          <LaporanKoran owner={owner} instansi={settings.nama_instansi} periode={p} label={labelPeriode(p, days)} days={days} items={items} foto={foto} varian={sp.gaya === "koran2" ? 2 : 1} />
+          <LaporanKoran owner={owner} instansi={settings.nama_instansi} periode={p} label={labelPeriode(p, days)} days={days} items={items} foto={foto} />
         ) : (
         <LaporanCetak
           owner={owner}

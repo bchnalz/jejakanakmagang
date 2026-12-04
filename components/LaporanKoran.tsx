@@ -25,9 +25,9 @@ function ruanganHari(list: KegiatanLengkap[]) {
 }
 
 /**
- * Newspaper-style variant of the printed report: masthead, two columns, a headline
- * per day, and photos set in the column. `varian` 1 = small photo grid under each
- * activity, 2 = one lead photo per day plus small ones.
+ * Newspaper-style printed report (after Indonesian dailies such as Kompas):
+ * nameplate, byline, three narrow columns with hairline rules, a headline per
+ * day, and small photos with a one-line caption under each activity.
  */
 export function LaporanKoran({
   owner,
@@ -37,7 +37,6 @@ export function LaporanKoran({
   days,
   items,
   foto,
-  varian = 1,
 }: {
   owner: User;
   instansi: string;
@@ -46,65 +45,63 @@ export function LaporanKoran({
   days: string[];
   items: KegiatanLengkap[];
   foto: boolean;
-  varian?: 1 | 2;
 }) {
   const ke = mingguKe(periode.mulai, owner.tgl_mulai);
   const terisi = new Set(items.map((k) => k.tanggal)).size;
   const jumlahFoto = items.reduce((n, k) => n + k.fotos.length, 0);
   const kosong = days.filter((d) => !items.some((x) => x.tanggal === d));
   const serif = { fontFamily: "Georgia, 'Times New Roman', serif" };
+  const sans = { fontFamily: "Arial, Helvetica, sans-serif" };
 
   return (
     <section className="sheet koran mx-auto mt-6 bg-white shadow-lg print:mt-0" style={serif}>
-      <header className="text-center">
-        <div className="flex items-end justify-between border-b border-black pb-0.5 text-[7pt] uppercase tracking-wider" style={{ fontFamily: "Arial, sans-serif" }}>
+      <header>
+        <div className="flex justify-between text-[6.5pt] uppercase tracking-wider" style={sans}>
           <span>{instansi}</span>
-          <span>{ke && ke > 0 ? `Edisi minggu ke-${ke}` : "Edisi mingguan"}</span>
+          <span>{ke && ke > 0 ? `Minggu ke-${ke} · ` : ""}{label}</span>
         </div>
-        <div className="py-1 text-[20pt] font-bold leading-none tracking-tight">Jejak Anak Magang</div>
-        <div className="border-y-[3px] border-double border-black py-0.5 text-[7.5pt]" style={{ fontFamily: "Arial, sans-serif" }}>
-          <span className="font-bold">{owner.nama}</span> · {owner.sekolah || "–"} · {owner.jurusan || "–"} · {label}
+        <div className="text-center text-[26pt] font-bold leading-[1.05] tracking-[-0.02em]">Jejak Anak Magang</div>
+        <div className="flex justify-between border-t-[2.5px] border-b border-black py-[0.6mm] text-[7pt]" style={sans}>
+          <span className="font-bold uppercase tracking-wider">{periode.judul}</span>
+          <span>
+            Oleh <span className="font-bold uppercase">{owner.nama}</span> · {owner.sekolah || "–"} · {owner.jurusan || "–"}
+          </span>
         </div>
       </header>
 
-      <div className="koran-kolom mt-2 text-[8.5pt] leading-[1.27]">
+      <div className="koran-kolom mt-[2mm] text-[8pt] leading-[1.25]">
         {days.map((d) => {
           const list = items.filter((x) => x.tanggal === d);
           if (list.length === 0) return null;
-          const semua = foto ? list.flatMap((x) => x.fotos) : [];
-          const utama = varian === 2 ? semua[0] : undefined;
           return (
-            <article key={d} className="mb-2.5">
-              <div className="text-[7pt] font-bold uppercase tracking-widest" style={{ fontFamily: "Arial, sans-serif" }}>
+            <article key={d} className="mb-[2.5mm]">
+              <div className="break-after-avoid border-t-[2px] border-black pt-[0.5mm] text-[6.5pt] font-bold uppercase tracking-wider" style={sans}>
                 {hari(d)}, {tanggalPanjang(d)}
               </div>
-              <h2 className="break-after-avoid text-[11.5pt] font-bold leading-tight">{judulHari(list)}</h2>
-              <div className="mb-1 break-after-avoid border-b border-neutral-400 pb-0.5 text-[7.5pt] italic text-neutral-700">
-                {list.length} kegiatan · {ruanganHari(list)}
-              </div>
-              {utama && (
-                <figure className="mb-1 break-inside-avoid">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/foto/${utama.id}`} alt="" className="foto-utama w-full object-cover" data-cetak-foto="" />
-                </figure>
-              )}
+              <h2 className="mb-[0.8mm] break-after-avoid text-[10.5pt] font-bold leading-[1.12]">{judulHari(list)}</h2>
               {list.map((x) => {
-                const fs = foto ? x.fotos.filter((f) => f !== utama) : [];
-                const meta = [jamDari(x), x.ruangan, x.kategori && `[${x.kategori}]`].filter(Boolean).join(" · ");
+                const fs = foto ? x.fotos : [];
+                const tempat = [x.ruangan, jamDari(x)].filter(Boolean).join(", ");
                 return (
-                  <div key={x.id} className="mb-1">
+                  <div key={x.id} className="mb-[1mm]">
                     <p className="whitespace-pre-line">
-                      {meta && <span className="font-bold" style={{ fontFamily: "Arial, sans-serif", fontSize: "7.5pt" }}>{meta.toUpperCase()} — </span>}
+                      {tempat && <span className="text-[7pt] font-bold uppercase" style={sans}>{tempat} — </span>}
+                      {x.kategori && <span className="italic">[{x.kategori}] </span>}
                       {rapat(x.uraian)}
                       {!foto && x.fotos.length > 0 && <span className="text-neutral-500"> (foto: {x.fotos.length})</span>}
                     </p>
                     {fs.length > 0 && (
-                      <div className="mt-0.5 grid break-inside-avoid grid-cols-3 gap-[1mm]">
-                        {fs.map((f) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img key={f.id} src={`/api/foto/${f.id}`} alt="" className="foto-koran w-full object-cover" data-cetak-foto="" />
-                        ))}
-                      </div>
+                      <figure className="mt-[0.8mm] break-inside-avoid">
+                        <div className="grid grid-cols-2 gap-[0.8mm]">
+                          {fs.map((f) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={f.id} src={`/api/foto/${f.id}`} alt="" className="foto-koran w-full object-cover" data-cetak-foto="" />
+                          ))}
+                        </div>
+                        <figcaption className="mt-[0.3mm] text-[6pt] leading-tight text-neutral-700" style={sans}>
+                          {fs.map((f) => f.keterangan).filter(Boolean).join("; ") || `Dokumentasi kegiatan${x.ruangan ? ` di ${x.ruangan}` : ""}.`}
+                        </figcaption>
+                      </figure>
                     )}
                   </div>
                 );
@@ -114,7 +111,7 @@ export function LaporanKoran({
         })}
       </div>
 
-      <footer className="mt-1 border-t border-black pt-0.5 text-[7pt] text-neutral-600" style={{ fontFamily: "Arial, sans-serif" }}>
+      <footer className="mt-[1mm] border-t border-black pt-[0.5mm] text-[6.5pt] text-neutral-600" style={sans}>
         Hari terisi {terisi} dari {days.length} · {items.length} kegiatan · {jumlahFoto} foto
         {kosong.length > 0 && ` · tanpa catatan: ${kosong.map((d) => hari(d)).join(", ")}`}
         {!foto && jumlahFoto > 0 ? " · foto tidak disertakan" : ""}
