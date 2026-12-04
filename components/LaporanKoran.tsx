@@ -15,7 +15,8 @@ function jamDari(x: KegiatanLengkap) {
 function judulHari(list: KegiatanLengkap[]) {
   const t = rapat(list[0].uraian).replace(/^\d+\.\s*/, "");
   let j = t.split(/[,:;\n(]|\.\s+(?=[A-Z])|\.$/)[0].trim();
-  if (j.length > 70) j = j.slice(0, 70).replace(/\s+\S*$/, "") + "…";
+  const kata = j.split(/\s+/);
+  if (kata.length > 7) j = kata.slice(0, 7).join(" ") + "…";
   return j.charAt(0).toUpperCase() + j.slice(1);
 }
 
@@ -37,6 +38,10 @@ export function LaporanKoran({
   days,
   items,
   foto,
+  judul = {},
+  absen,
+  refleksi,
+  duaKolom,
 }: {
   owner: User;
   instansi: string;
@@ -45,6 +50,14 @@ export function LaporanKoran({
   days: string[];
   items: KegiatanLengkap[];
   foto: boolean;
+  /** Headlines the intern wrote per day; empty days fall back to a short automatic one. */
+  judul?: Record<string, string>;
+  /** Attendance summary for the week, when attendance is in use. */
+  absen?: { hadir: number; hariKerja: number; terlambat: number } | null;
+  /** The intern's closing note for the week. */
+  refleksi?: string;
+  /** Set each day's activities in two columns, photos under the text. */
+  duaKolom?: boolean;
 }) {
   const ke = mingguKe(periode.mulai, owner.tgl_mulai);
   const terisi = new Set(items.map((k) => k.tanggal)).size;
@@ -52,6 +65,13 @@ export function LaporanKoran({
   const kosong = days.filter((d) => !items.some((x) => x.tanggal === d));
   const serif = { fontFamily: "Georgia, 'Times New Roman', serif" };
   const sans = { fontFamily: "Arial, Helvetica, sans-serif" };
+  const ruangan = [...new Set(items.flatMap((x) => x.ruangan.split(/,\s*/)).map((r) => r.trim()).filter(Boolean))];
+  const stat: [string, string][] = [
+    ...(absen ? [["Hadir", `${absen.hadir}/${absen.hariKerja} hari`] as [string, string], ["Terlambat", `${absen.terlambat}×`] as [string, string]] : [["Hari terisi", `${terisi}/${days.length}`] as [string, string]]),
+    ["Kegiatan", String(items.length)],
+    ["Foto", String(jumlahFoto)],
+    ["Ruangan", String(ruangan.length)],
+  ];
 
   return (
     <section className="sheet koran mx-auto mt-6 bg-white shadow-lg print:mt-0" style={serif}>
@@ -69,6 +89,20 @@ export function LaporanKoran({
         </div>
       </header>
 
+      <div className="mt-[1.5mm] flex items-stretch border border-black text-[7pt] leading-tight" style={sans}>
+        <div className="flex items-center bg-black px-[2mm] text-[7pt] font-bold uppercase tracking-wider text-white">Sepekan</div>
+        {stat.map(([a, b]) => (
+          <div key={a} className="border-r border-neutral-400 px-[2mm] py-[0.8mm] text-center">
+            <div className="text-[10pt] font-bold" style={serif}>{b}</div>
+            <div className="uppercase tracking-wide text-neutral-600">{a}</div>
+          </div>
+        ))}
+        <div className="min-w-0 flex-1 px-[2mm] py-[0.8mm]">
+          <span className="font-bold uppercase tracking-wide">Ruangan: </span>
+          {ruangan.join(", ") || "–"}
+        </div>
+      </div>
+
       <div className="mt-[1.5mm] text-[8.3pt] leading-[1.22]">
         {days.map((d) => {
           const list = items.filter((x) => x.tanggal === d);
@@ -78,12 +112,13 @@ export function LaporanKoran({
               <div className="break-after-avoid border-t-[2px] border-black pt-[0.5mm] text-[6.5pt] font-bold uppercase tracking-wider" style={sans}>
                 {hari(d)}, {tanggalPanjang(d)}
               </div>
-              <h2 className="mb-[0.8mm] break-after-avoid text-[10pt] font-bold leading-[1.1]">{judulHari(list)}</h2>
+              <h2 className="mb-[0.8mm] break-after-avoid text-[11pt] font-bold leading-[1.1]">{judul[d]?.trim() || judulHari(list)}</h2>
+              <div className={duaKolom ? "koran-2kol" : ""}>
               {list.map((x) => {
                 const fs = foto ? x.fotos : [];
                 const tempat = [x.ruangan, jamDari(x)].filter(Boolean).join(", ");
                 return (
-                  <div key={x.id} className={`mb-[1mm] ${fs.length ? "flex items-start gap-[3mm]" : ""}`}>
+                  <div key={x.id} className={`mb-[1mm] ${fs.length && !duaKolom ? "flex items-start gap-[3mm]" : ""}`}>
                     <p className="min-w-0 flex-1 whitespace-pre-line">
                       {tempat && <span className="text-[7pt] font-bold uppercase" style={sans}>{tempat} — </span>}
                       {x.kategori && <span className="italic">[{x.kategori}] </span>}
@@ -91,31 +126,37 @@ export function LaporanKoran({
                       {!foto && x.fotos.length > 0 && <span className="text-neutral-500"> (foto: {x.fotos.length})</span>}
                     </p>
                     {fs.length > 0 && (
-                      <figure className="koran-foto shrink-0">
+                      <figure className={duaKolom ? "mt-[0.8mm] break-inside-avoid" : "koran-foto shrink-0"}>
                         <div className="koran-foto-grid grid gap-[0.8mm]">
                           {fs.map((f) => (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img key={f.id} src={`/api/foto/${f.id}`} alt="" className="foto-koran object-cover" data-cetak-foto="" />
                           ))}
                         </div>
-                        <figcaption className="mt-[0.3mm] text-[6pt] leading-tight text-neutral-700" style={sans}>
-                          {fs.map((f) => f.keterangan).filter(Boolean).join("; ") || `Dok. ${x.ruangan || "kegiatan"}`}
+                        <figcaption className="mt-[0.3mm] text-[6.5pt] italic leading-tight text-neutral-700">
+                          {fs.map((f) => f.keterangan).filter(Boolean).join("; ") || `Suasana kegiatan${x.ruangan ? ` di ${x.ruangan.split(",")[0]}` : ""}.`}
                         </figcaption>
                       </figure>
                     )}
                   </div>
                 );
               })}
+              </div>
             </article>
           );
         })}
       </div>
 
-      <footer className="mt-[1mm] border-t border-black pt-[0.5mm] text-[6.5pt] text-neutral-600" style={sans}>
-        Hari terisi {terisi} dari {days.length} · {items.length} kegiatan · {jumlahFoto} foto
-        {kosong.length > 0 && ` · tanpa catatan: ${kosong.map((d) => hari(d)).join(", ")}`}
-        {!foto && jumlahFoto > 0 ? " · foto tidak disertakan" : ""}
-      </footer>
+      {refleksi?.trim() && (
+        <aside className="mt-[1.5mm] break-inside-avoid border-y-[2px] border-black py-[1mm]">
+          <div className="text-[6.5pt] font-bold uppercase tracking-wider" style={sans}>Catatan pekan ini</div>
+          <p className="whitespace-pre-line text-[8.5pt] italic leading-snug">{refleksi.trim()}</p>
+        </aside>
+      )}
+
+      {kosong.length > 0 && (
+        <p className="mt-[1mm] text-[6.5pt] text-neutral-600" style={sans}>Tanpa catatan: {kosong.map((d) => `${hari(d)}, ${tanggalPanjang(d)}`).join("; ")}</p>
+      )}
     </section>
   );
 }

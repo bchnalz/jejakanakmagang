@@ -18,17 +18,19 @@ export function ukuranDari(q: string | undefined, bawaan: string): Ukuran {
 }
 
 /** Page CSS for the print and "Save as PDF" output. Rendered once per page. */
-export function CetakStyle({ ukuran, rapat }: { ukuran: Ukuran; rapat?: boolean }) {
+export function CetakStyle({ ukuran, rapat, kaki }: { ukuran: Ukuran; rapat?: boolean; /** Running footer on every printed sheet, before the page number. */ kaki?: string }) {
   const k = KERTAS[ukuran];
   const M = rapat ? M_RAPAT : M_BIASA;
   const css = `
-    @page { size: ${k.w}mm ${k.h}mm; margin: ${M.top}mm ${M.right}mm ${M.bottom}mm ${M.left}mm; }
+    @page { size: ${k.w}mm ${k.h}mm; margin: ${M.top}mm ${M.right}mm ${M.bottom}mm ${M.left}mm;${kaki ? ` @bottom-right { content: ${JSON.stringify(kaki + " · Hal. ")} counter(page) " dari " counter(pages); font: 6.5pt Arial, sans-serif; color: #555; vertical-align: top; padding-top: 1.5mm; }` : ""} }
     .sheet { width: ${k.w}mm; min-height: ${k.h}mm; padding: ${M.top}mm ${M.right}mm ${M.bottom}mm ${M.left}mm; }
     .foto-grid { grid-template-columns: repeat(2, ${k.fotoW}mm); }
     .foto-kecil { width: ${k.fotoW}mm; height: ${k.fotoH}mm; }
-    .koran-foto { width: ${3 * (k.fotoW + 1) + 1}mm; }
+    .koran-foto { width: ${3 * (k.fotoW + 3) + 1}mm; }
     .koran-foto-grid { grid-template-columns: repeat(3, 1fr); }
-    .foto-koran { width: 100%; height: ${k.fotoH + 1}mm; }
+    .foto-koran { width: 100%; height: ${k.fotoH + 3}mm; }
+    .koran-2kol { column-count: 2; column-gap: 4mm; column-rule: 0.4px solid #999; }
+    .koran-2kol .foto-koran { height: ${k.fotoH + 3}mm; }
     @media print {
       html, body { background: #fff !important; }
       .sheet { width: auto; min-height: 0; padding: 0; margin: 0 !important; box-shadow: none !important; }

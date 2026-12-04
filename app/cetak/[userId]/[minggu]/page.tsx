@@ -9,6 +9,19 @@ import { LaporanKoran } from "@/components/LaporanKoran";
 
 export const dynamic = "force-dynamic";
 
+// TEMP preview sample (not for merge): headlines and reflection an intern might write.
+const CONTOH = {
+  judul: {
+    "2026-11-30": "Tiga Perangkat Kembali Normal",
+    "2026-12-01": "Dua Printer Pulih di Bengkel",
+    "2026-12-02": "Sehari Menjadi Helpdesk",
+    "2026-12-03": "AP Baru Terpasang di IPKT",
+    "2026-12-04": "Ganti Toner dan Kabel Longgar",
+  } as Record<string, string>,
+  absen: { hadir: 5, hariKerja: 6, terlambat: 1 },
+  refleksi: "Minggu ini saya paling banyak menangani printer. Saya belajar bahwa banyak masalah cetak bisa selesai tanpa ganti suku cadang: cukup bersihkan roller, restart Print Spooler, atau atur ulang aplikasi pembuka PDF. Minggu depan saya ingin belajar konfigurasi switch dan access point lebih dalam.",
+};
+
 type P = { params: Promise<{ userId: string; minggu: string }>; searchParams: Promise<{ ukuran?: string; foto?: string; gaya?: string }> };
 
 export async function generateMetadata({ params }: P) {
@@ -40,7 +53,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
 
   return (
     <div className="min-h-dvh bg-[#dfe7e8] pb-10 print:bg-white print:pb-0">
-      <CetakStyle ukuran={ukuran} rapat={sp.gaya?.startsWith("koran")} />
+      <CetakStyle ukuran={ukuran} rapat={sp.gaya?.startsWith("koran")} kaki={sp.gaya?.startsWith("koran") ? `${owner.nama} · ${labelPeriode(p, days)}` : undefined} />
       <PrintToolbar
         ukuran={ukuran}
         basePath={`${base}/${p.mulai}`}
@@ -56,7 +69,11 @@ export default async function CetakMingguan({ params, searchParams }: P) {
       />
       <KertasCetak>
         {sp.gaya?.startsWith("koran") ? (
-          <LaporanKoran owner={owner} instansi={settings.nama_instansi} periode={p} label={labelPeriode(p, days)} days={days} items={items} foto={foto} />
+          <LaporanKoran
+            owner={owner} instansi={settings.nama_instansi} periode={p} label={labelPeriode(p, days)} days={days} items={items} foto={foto}
+            duaKolom={sp.gaya === "koran2"}
+            {...(sp.gaya !== "koran" ? CONTOH : {})}
+          />
         ) : (
         <LaporanCetak
           owner={owner}
