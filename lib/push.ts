@@ -9,7 +9,8 @@ export function pushEnabled() {
   return !!(env.vapidPublic && env.vapidPrivate);
 }
 
-type Payload = { title: string; body: string; url: string; tag?: string };
+/** `getar`: vibration pattern in ms (Android; iPhone follows its own settings). `tetap`: stays on screen until tapped. */
+type Payload = { title: string; body: string; url: string; tag?: string; getar?: number[]; tetap?: boolean };
 
 /** Send a push notification to every subscription except those of `exceptUserId`. */
 export function pushToAll(payload: Payload, exceptUserId?: string) {

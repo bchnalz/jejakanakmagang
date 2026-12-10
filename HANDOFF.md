@@ -7,7 +7,7 @@ Agent baru: **baca berkas ini dulu sampai habis**, lalu README.md dan SETUP.md.
 > tambahkan baris di "Riwayat PR", perbarui bagian yang berubah, dan perbarui "Pekerjaan tertunda".
 > Ubah juga tanggal "Terakhir diperbarui" di bawah.
 
-**Terakhir diperbarui:** 10 Desember 2026 (PR perbaikan simpan foto).
+**Terakhir diperbarui:** 10 Desember 2026 (PR notifikasi jam pulang).
 
 ---
 
@@ -37,7 +37,8 @@ PRD: https://claude.ai/artifact/35nuoiFKUM3V5GswWLUHka
 | Foto | **Google Drive** pemilik (folder `JAM - Jejak Anak Magang`), scope `drive.file`, via refresh token pemilik. Foto diperkecil ke maks. 1600 px di HP. Panggilan Drive dicoba ulang otomatis (rate limit/5xx/koneksi putus) di `lib/drive.ts` (`cobaDrive`), galat lain diubah jadi pesan jelas (`galatDrive`, status 503 supaya antrean offline menyimpan fotonya). |
 | Login | Google Sign-In (OAuth), sesi JWT (`jose`) di cookie. |
 | Push | Web Push (VAPID), library `web-push`. iPhone hanya jika PWA dipasang (iOS 16.4+). |
-| Cron | Vercel Cron (paket Hobby): 15 jadwal harian di `vercel.json`, satu per jam 07.00 to 21.00 WIB, ke `/api/cron/harian?jam=..`. |
+| Cron | Vercel Cron (paket Hobby): 15 jadwal harian di `vercel.json`, satu per jam 07.00 to 21.00 WIB, ke `/api/cron/harian?jam=..`. Bisa meleset sampai 1 jam. |
+| Cron luar | **cron-job.org** (akun milik pemilik, di luar repo dan Vercel): tiap 5 menit, jam 11 to 14 WIB, Senin to Sabtu, ke `/api/cron/pulang` dengan header `Authorization: Bearer $CRON_SECRET`. Untuk notifikasi jam pulang. Langkah di SETUP.md. |
 | PWA | `app/manifest.ts`, service worker dibuat oleh `app/sw.js/route.ts` dari `lib/sw-template.js` dengan nomor build per deploy. |
 | Peta | Leaflet (area geofence di Admin). |
 
@@ -55,6 +56,7 @@ Zona waktu semua jam: **WIB (UTC+7)**.
 - `lib/absensi/` absensi: `skema.ts` (tabel Postgres), `jadwal.ts` (shift, jam per hari, aturan terlambat), `geo.ts` (geofence), `layanan.ts` (aturan masuk/pulang/offline), `store.ts`, `rekap.ts`.
 - `lib/changelog.ts` catatan rilis "Apa yang baru".
 - `lib/pengingat.ts` pengingat harian dan ringkasan mingguan.
+- `lib/absensi/notif-pulang.ts` + `app/api/cron/pulang/route.ts` notifikasi jam pulang; `lib/cron-auth.ts` cek `CRON_SECRET` untuk kedua route cron.
 - `lib/publik.ts`, `lib/pustaka.ts`, `lib/karya.ts`, `lib/cari.ts` Perpustakaan.
 - `lib/offline-client.ts`, `lib/offline-server.ts`, `lib/antrean-core.js`, `components/OfflineSync.tsx` mode offline.
 - `lib/demo.ts` mode demo lokal (`JAM_DEMO=1 npm run dev`, mati otomatis di Vercel).
@@ -74,7 +76,7 @@ Semua diisi di Vercel › project `jejakanakmagang-whh6` › Settings › Enviro
 | `SESSION_SECRET` | Tanda tangan cookie sesi |
 | `ADMIN_EMAILS` | Email admin, dipisah koma |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifikasi push |
-| `CRON_SECRET` | Pengaman `/api/cron/harian` (Vercel mengirimnya otomatis) |
+| `CRON_SECRET` | Pengaman `/api/cron/harian` (Vercel mengirimnya otomatis) dan `/api/cron/pulang` (cron-job.org mengirimnya lewat header) |
 | `DATABASE_URL` (atau `POSTGRES_URL`) | Connection string Neon (pooled) |
 | `JAM_INSTALASI` | Kode instalasi bawaan untuk user tanpa instalasi (default `utama`) |
 | `JAM_DB` | Saklar darurat: `sheets` memaksa semua tabel memakai Sheets. Biasanya kosong. |
@@ -120,6 +122,7 @@ Dibuat otomatis saat pertama dipakai. Semua punya kolom `instalasi` dan setiap k
 - `absensi_pengajuan`: koreksi/izin/sakit, status `menunggu`/`disetujui`/`ditolak`.
 - `absensi_log`: log audit semua aksi (sebelum/sesudah).
 - `absensi_shift_user`: shift yang ditetapkan untuk tiap anak (tanpa baris = Normal).
+- `absensi_notif`: notifikasi yang sudah terkirim per sesi absen (`absensi_id`, `jenis`, mis. `pulang`); kunci utama mencegah kirim dua kali. Ini tabel terbaru, yang dicek `pastikanSkema` di `store.ts`.
 
 Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naikkan pengecekan di `store.ts`.
 
@@ -147,6 +150,14 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 
 ### Pengingat (PR #20)
 - Pengingat harian (jam dipilih admin, 07.00 to 21.00 WIB) untuk anak yang belum mencatat, ringkasan mingguan Senin pagi untuk pembimbing, catatan pembimbing. Tidak kenal hari libur nasional. Pengguna bisa mematikan jenis notifikasi di Profil.
+
+### Notifikasi jam pulang (PR #32)
+- Saat jam pulang sesi tiba dan anak belum geser Pulang: satu push "Sudah jam pulang", bergetar (`vibrate`, hanya Android; iPhone mengikuti pengaturan HP) dan tetap di layar sampai diketuk.
+- Jam pulang diambil dari `jadwal_pulang` yang disalin saat masuk, jadi Jumat/Sabtu ikut jam hari itu.
+- Dikirim paling lambat 60 menit setelah jam pulang; setiap sesi sekali saja (tabel `absensi_notif`).
+- Pemicu: cron-job.org tiap 5 menit, karena Vercel Cron gratis meleset sampai 1 jam. Keputusan pemilik (10 Des 2026). pg_cron di Neon tidak dipakai karena paket gratis Neon tidur setelah 5 menit dan pg_cron tidak jalan saat tidur (berbeda dengan app SIQURA yang memakai Supabase).
+- Jadwal cron-job.org sengaja dibatasi jam 11 to 14 supaya Neon tidak terus terjaga. **Jika jam shift berubah atau shift Pagi/Sore/Malam dipakai, jadwal di cron-job.org harus disesuaikan.**
+- Anak bisa mematikan di Profil (`notif_mati` berisi `pulang`).
 
 ### Migrasi ke Neon (PR #26, #27, selesai 3 Desember 2026)
 - Semua tabel JAM di Neon, tulis balik ke Sheets sebagai cadangan.
@@ -205,7 +216,8 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 | #28 | 3 Des 2026 | Absensi: shift per anak magang |
 | #29 | 4 Des 2026 | Absensi: jam Normal per hari (Jumat, Sabtu) |
 | #30 | 4 Des 2026 | HANDOFF.md dan CLAUDE.md |
-| #31 | (belum merge) | Simpan foto: coba ulang otomatis saat Drive sibuk, pesan galat jelas (bukan "server sibuk") |
+| #31 | 10 Des 2026 | Simpan foto: coba ulang otomatis saat Drive sibuk, pesan galat jelas (bukan "server sibuk") |
+| #32 | (belum merge) | Notifikasi jam pulang (bergetar) lewat cron-job.org |
 
 ## 9. Pekerjaan tertunda
 
@@ -220,6 +232,13 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
   - Tab **UJIAN STASE** ada tetapi belum ditinjau.
 - Pertanyaan terbuka ke pemilik: siapa yang menilai, format pre/post-test, apakah tab Ujian Stase dibutuhkan.
 
+### Masukan anak magang (10 Des 2026)
+- **TTD Instruktur (pembimbing sekolah)** di cetakan laporan mingguan, rekap absensi, dan PDF: tambah kolom tanda tangan kedua di kiri. Menunggu keputusan pemilik: nama instruktur dari kolom baru di Profil anak (disarankan) atau dikosongkan untuk ditulis tangan.
+- **Jam pulang Jumat 11.30 / Sabtu 12.30**: sudah ada di kode sejak PR #29. Pemilik diminta mengecek Admin › Shift apakah jam Jumat/Sabtu tersimpan di produksi (bisa hilang jika setelan Shift disimpan dari halaman versi lama). Jika sudah ada: tampilkan jadwal seminggu di tab Absensi.
+- **Form Koreksi**: untuk anak magang, ganti dropdown Shift dengan teks jam shift pada tanggal yang dipilih (teks sekarang terpotong di HP dan tidak jelas jam Jumat/Sabtu-nya).
+- **Data Jumat 4 Des 2026**: anak yang absen masuk sebelum PR #29 ter-deploy (merge 09.05 WIB) menyimpan jadwal lama 07.00 to 14.15, sehingga tercatat pulang cepat ±2 j 45 m. Usulan: tombol Admin "Hitung ulang jadwal" per tanggal (jam masuk/pulang asli tetap, tercatat di log).
+
 ### Lain-lain
+- Branch `claude/project-thread-76an4n` berisi WIP cetak gaya "koran" (`components/LaporanKoran.tsx`, halaman sampul, kolase foto), belum di-merge dan belum dibahas lanjut.
 - Jam shift Pagi/Sore/Malam masih placeholder sampai jam sebenarnya dikonfirmasi.
 - Perluasan ke instalasi lain (siapkan lewat konfigurasi per instalasi).

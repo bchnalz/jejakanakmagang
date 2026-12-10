@@ -87,4 +87,14 @@ export const SKEMA: string[] = [
     diubah_pada  timestamptz not null default now(),
     primary key (instalasi, user_id)
   )`,
+  // Push notifications already sent for a session (e.g. "jam pulang"): one row per
+  // session and kind, so a scheduler that calls twice never sends twice.
+  `create table if not exists absensi_notif (
+    absensi_id    uuid not null,
+    jenis         text not null,
+    instalasi     text not null,
+    user_id       text not null,
+    dikirim_pada  timestamptz not null default now(),
+    primary key (absensi_id, jenis)
+  )`,
 ];
