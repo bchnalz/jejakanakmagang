@@ -13,6 +13,16 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-10b",
+    tanggal: "10 Desember 2026",
+    judul: "Pengingat jam pulang",
+    poin: [
+      "Saat jam pulang shift-mu tiba dan kamu belum geser Pulang, JAM mengirim notifikasi. Di Android HP ikut bergetar.",
+      "Jam pulang mengikuti jadwal hari itu, termasuk Jumat 11.30 dan Sabtu 12.30.",
+      "Tidak mau diingatkan? Matikan di Profil › Notifikasi.",
+    ],
+  },
+  {
     id: "2026-12-10",
     tanggal: "10 Desember 2026",
     judul: "Simpan foto lebih tahan gangguan",

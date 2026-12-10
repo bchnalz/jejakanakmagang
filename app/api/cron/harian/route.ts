@@ -1,16 +1,8 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { cronSah as sah } from "@/lib/cron-auth";
 import { jalankan } from "@/lib/pengingat";
 
 export const dynamic = "force-dynamic";
-
-function sah(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const a = Buffer.from(req.headers.get("authorization") ?? "");
-  const b = Buffer.from(`Bearer ${secret}`);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /**
  * Called by Vercel Cron once an hour between 07:00 and 21:00 WIB (see vercel.json).

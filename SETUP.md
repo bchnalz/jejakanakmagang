@@ -72,6 +72,28 @@ Absensi disimpan di Postgres (Neon), bukan di Google Sheets, supaya tidak ada ab
 
 Setiap anak magang dan pembimbing punya **instalasi** (kolom `instalasi` di tab `users`; kosong = `JAM_INSTALASI` atau `utama`). Area, shift, dan hari kerja diatur per instalasi di halaman Admin, tanpa mengubah kode. Jadwal disalin ke setiap absen, jadi mengubah jam shift tidak mengubah data lama.
 
+## Notifikasi jam pulang (cron-job.org)
+
+Saat jam pulang shift tiba, anak magang yang belum geser **Pulang** mendapat satu notifikasi yang bergetar (getar di Android; di iPhone mengikuti pengaturan notifikasi HP). Vercel Cron gratis bisa meleset sampai 1 jam, jadi pemicunya memakai **cron-job.org** (gratis), yang memanggil JAM tiap 5 menit.
+
+Syarat: `CRON_SECRET` sudah diisi di Vercel (lihat langkah 4.5) dan Absensi sudah tersambung ke Neon.
+
+1. Daftar di **https://cron-job.org** lalu masuk. Di **Settings** akun, pilih zona waktu **Asia/Jakarta**.
+2. Klik **Create cronjob**:
+   - **Title**: `JAM jam pulang`
+   - **URL**: `https://jam-jam-apa.vercel.app/api/cron/pulang`
+   - **Execution schedule**: pilih **Custom**, lalu menit **setiap 5 menit** (0, 5, 10, … 55), jam **11, 12, 13, 14**, hari **Senin sampai Sabtu**.
+3. Buka tab **Advanced** › **Headers**, tambahkan:
+   - Key: `Authorization`
+   - Value: `Bearer ` diikuti nilai `CRON_SECRET` (ada spasi setelah `Bearer`; nilainya ada di kartu **Admin › Pengingat & ringkasan** atau di Vercel).
+4. Simpan. Klik **Test run**: hasil yang benar adalah status **200** dengan isi seperti `{"ok":true,"terkirim":0}`. Status 401 berarti header `Authorization` salah.
+
+Catatan:
+- Jam 11 sampai 14 mencakup jam pulang Normal (Jumat 11.30, Sabtu 12.30, Senin sampai Kamis 14.15). Kalau jam shift diubah atau shift Pagi/Sore/Malam mulai dipakai, sesuaikan jam di cron-job.org supaya mencakup jam pulang yang baru. Jadwal dibatasi supaya database Neon (paket gratis) tidak terus terjaga sepanjang hari.
+- Setiap sesi absen hanya diingatkan **sekali**, paling lambat 60 menit setelah jam pulangnya. Panggilan ganda tidak mengirim dua kali.
+- Anak magang bisa mematikannya di **Profil › Notifikasi** ("Pengingat jam pulang").
+- Riwayat panggilan bisa dilihat di cron-job.org (**History**).
+
 ## Pindah semua data ke Neon (Admin › Migrasi)
 
 Setelah `DATABASE_URL` terisi, kartu **Database · migrasi ke Neon** muncul di halaman Admin.

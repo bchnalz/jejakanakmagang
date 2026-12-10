@@ -123,7 +123,7 @@ function pastikanSkema(sql: NeonQueryFunction<false, false>) {
   if (!skemaSiap) {
     skemaSiap = (async () => {
       // Checks the NEWEST table: when it exists, every earlier statement has run too.
-      const [r] = await sql.query("select to_regclass('public.absensi_shift_user') is not null as ada");
+      const [r] = await sql.query("select to_regclass('public.absensi_notif') is not null as ada");
       if ((r as { ada: boolean }).ada) return;
       for (const q of SKEMA) await sql.query(q);
     })().catch((e) => {
@@ -170,10 +170,10 @@ const tempat = (n: number, mulai = 1) => Array.from({ length: n }, (_, i) => `$$
 const UUID = /^[0-9a-f-]{36}$/i;
 
 // ---------- Demo store ----------
-type DemoDb = { absensi: Absen[]; pengajuan: Pengajuan[]; log: LogAbsen[]; pengaturan: Record<string, PengaturanAbsen>; shiftUser: Record<string, string> };
+type DemoDb = { absensi: Absen[]; pengajuan: Pengajuan[]; log: LogAbsen[]; pengaturan: Record<string, PengaturanAbsen>; shiftUser: Record<string, string>; notif: Set<string> };
 const g = globalThis as unknown as { __jamAbsen?: DemoDb };
 function demo(): DemoDb {
-  if (!g.__jamAbsen) g.__jamAbsen = { absensi: seedDemo(), pengajuan: [], log: [], pengaturan: {}, shiftUser: {} };
+  if (!g.__jamAbsen) g.__jamAbsen = { absensi: seedDemo(), pengajuan: [], log: [], pengaturan: {}, shiftUser: {}, notif: new Set() };
   return g.__jamAbsen;
 }
 
@@ -312,6 +312,45 @@ export async function sesiTerbuka(ins: string, userId: string): Promise<Absen | 
     [ins, userId],
   );
   return r;
+}
+
+/**
+ * Open sessions (checked in, not out) whose scheduled check-out time is between
+ * `dari` and `sampai`, in every installation, that have not had notification `jenis` yet.
+ */
+export async function sesiLewatPulang(dari: Date, sampai: Date, jenis: string): Promise<Absen[]> {
+  if (DEMO) {
+    const d = demo();
+    return d.absensi.filter((a) => {
+      const t = a.jadwal_pulang ? new Date(a.jadwal_pulang).getTime() : NaN;
+      return a.masuk_pada && !a.pulang_pada && a.status === "hadir" && t > dari.getTime() && t <= sampai.getTime() && !d.notif.has(`${a.id}:${jenis}`);
+    });
+  }
+  return q<Absen>(
+    `select ${KOLOM_ABSEN} from absensi a where masuk_pada is not null and pulang_pada is null and status = 'hadir'
+     and jadwal_pulang > $1 and jadwal_pulang <= $2
+     and not exists (select 1 from absensi_notif n where n.absensi_id = a.id and n.jenis = $3)`,
+    [dari.toISOString(), sampai.toISOString(), jenis],
+  );
+}
+
+/**
+ * Marks notification `jenis` as sent for these sessions and returns the ids this call
+ * claimed: a session another (overlapping) call already claimed is left out.
+ */
+export async function klaimNotif(rows: Pick<Absen, "id" | "instalasi" | "user_id">[], jenis: string): Promise<string[]> {
+  if (!rows.length) return [];
+  if (DEMO) {
+    const d = demo();
+    return rows.filter((r) => !d.notif.has(`${r.id}:${jenis}`) && d.notif.add(`${r.id}:${jenis}`)).map((r) => r.id);
+  }
+  const out = await q<{ absensi_id: string }>(
+    `insert into absensi_notif (absensi_id, jenis, instalasi, user_id)
+     select x.id::uuid, $2, x.instalasi, x.user_id from jsonb_to_recordset($1::jsonb) as x(id text, instalasi text, user_id text)
+     on conflict do nothing returning absensi_id::text`,
+    [JSON.stringify(rows.map(({ id, instalasi, user_id }) => ({ id, instalasi, user_id }))), jenis],
+  );
+  return out.map((r) => r.absensi_id);
 }
 
 /**
