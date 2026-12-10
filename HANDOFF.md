@@ -7,7 +7,7 @@ Agent baru: **baca berkas ini dulu sampai habis**, lalu README.md dan SETUP.md.
 > tambahkan baris di "Riwayat PR", perbarui bagian yang berubah, dan perbarui "Pekerjaan tertunda".
 > Ubah juga tanggal "Terakhir diperbarui" di bawah.
 
-**Terakhir diperbarui:** 4 Desember 2026 (setelah PR #29).
+**Terakhir diperbarui:** 10 Desember 2026 (PR perbaikan simpan foto).
 
 ---
 
@@ -34,7 +34,7 @@ PRD: https://claude.ai/artifact/35nuoiFKUM3V5GswWLUHka
 | Hosting | Vercel, project `jejakanakmagang-whh6`, region `sin1` (Singapura), URL produksi https://jam-jam-apa.vercel.app |
 | Database utama | **Neon Postgres** (region Singapura). Semua tabel JAM sudah pindah dari Sheets ke Neon pada 3 Desember 2026. Tabel absensi sejak awal di Neon. |
 | Cadangan | **Google Sheets** (`JAM - Database` di Drive pemilik). Setelah migrasi, setiap tulis ke Neon juga disalin ke Sheets (`tulis_balik`). Jangan ubah Sheets dengan tangan. |
-| Foto | **Google Drive** pemilik (folder `JAM - Jejak Anak Magang`), scope `drive.file`, via refresh token pemilik. Foto diperkecil ke maks. 1600 px di HP. |
+| Foto | **Google Drive** pemilik (folder `JAM - Jejak Anak Magang`), scope `drive.file`, via refresh token pemilik. Foto diperkecil ke maks. 1600 px di HP. Panggilan Drive dicoba ulang otomatis (rate limit/5xx/koneksi putus) di `lib/drive.ts` (`cobaDrive`), galat lain diubah jadi pesan jelas (`galatDrive`, status 503 supaya antrean offline menyimpan fotonya). |
 | Login | Google Sign-In (OAuth), sesi JWT (`jose`) di cookie. |
 | Push | Web Push (VAPID), library `web-push`. iPhone hanya jika PWA dipasang (iOS 16.4+). |
 | Cron | Vercel Cron (paket Hobby): 15 jadwal harian di `vercel.json`, satu per jam 07.00 to 21.00 WIB, ke `/api/cron/harian?jam=..`. |
@@ -90,6 +90,7 @@ Contoh lengkap dengan penjelasan: `.env.example`. Halaman `/setup` menunjukkan v
 - Setelah mengubah env var: Deployments › ⋯ › **Redeploy**.
 - Setiap deploy memunculkan banner "Versi baru tersedia" di app; catatan "Apa yang baru" muncul jika ada entri baru di `lib/changelog.ts`.
 - Cek sebelum PR: `npm run typecheck`, `npm run build`, dan `npm run test:absensi` jika menyentuh absensi.
+- **Foto gagal tersimpan / Beranda menulis "Akses JAM ke Google Drive terputus":** refresh token pemilik kedaluwarsa atau dicabut. Penyebab tersering: OAuth consent screen di Google Cloud masih *Testing* (token mati tiap 7 hari). Ubah ke *In production* (lihat SETUP.md), lalu buka `/setup` untuk menyambungkan ulang dan perbarui `GOOGLE_REFRESH_TOKEN` di Vercel + Redeploy. Log Vercel menulis baris `[drive] … gagal (status …, alasan …)` untuk setiap galat Drive.
 - Uji tampilan lokal tanpa akun Google: `JAM_DEMO=1 npm run dev`, ganti pengguna dengan cookie `jam_demo_as` (`budi@demo.id` magang, `rina@demo.id` pembimbing, `admin@demo.id` admin).
 
 ## 5. Skema data
@@ -203,7 +204,8 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 | #27 | 3 Des 2026 | Neon: baca hanya baris yang perlu; kartu migrasi disembunyikan |
 | #28 | 3 Des 2026 | Absensi: shift per anak magang |
 | #29 | 4 Des 2026 | Absensi: jam Normal per hari (Jumat, Sabtu) |
-| #30 | (belum merge) | HANDOFF.md dan CLAUDE.md |
+| #30 | 4 Des 2026 | HANDOFF.md dan CLAUDE.md |
+| #31 | (belum merge) | Simpan foto: coba ulang otomatis saat Drive sibuk, pesan galat jelas (bukan "server sibuk") |
 
 ## 9. Pekerjaan tertunda
 

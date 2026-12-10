@@ -13,6 +13,15 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-10",
+    tanggal: "10 Desember 2026",
+    judul: "Simpan foto lebih tahan gangguan",
+    poin: [
+      "Kalau Google Drive sedang sibuk sebentar, JAM mencoba lagi sendiri sebelum menyerah, jadi foto lebih jarang gagal tersimpan.",
+      "Kalau foto tetap belum terkirim, Beranda sekarang menulis alasannya dengan jelas, bukan hanya \"server sibuk\". Fotomu tetap aman di HP dan dikirim otomatis.",
+    ],
+  },
+  {
     id: "2026-12-04",
     tanggal: "4 Desember 2026",
     judul: "Jam shift Normal hari Jumat dan Sabtu",
