@@ -17,8 +17,11 @@ export function PrintToolbar({
   nav,
   alt,
   berkas,
+  pilihanKertas = ["B5", "A4"],
 }: {
   ukuran: string;
+  /** Paper choices shown as chips; empty hides them (the report has a fixed paper). */
+  pilihanKertas?: string[];
   basePath: string;
   query?: Record<string, string>;
   /** Show the photo toggle with this state; leave out to hide it. */
@@ -71,12 +74,16 @@ export function PrintToolbar({
             <Link href={nav.next} replace className="grid h-8 w-9 place-items-center rounded-full hover:bg-white/15" aria-label="Berikutnya">›</Link>
           </div>
         )}
-        <div className="flex items-center gap-1.5" role="group" aria-label="Ukuran kertas">
-          <span className="text-xs font-semibold text-mint">Kertas</span>
-          {["B5", "A4"].map((u) => (
-            <Link key={u} href={href({ ukuran: u })} replace className={chip(u === ukuran)} aria-current={u === ukuran ? "true" : undefined}>{u}</Link>
-          ))}
-        </div>
+        {pilihanKertas.length > 0 ? (
+          <div className="flex items-center gap-1.5" role="group" aria-label="Ukuran kertas">
+            <span className="text-xs font-semibold text-mint">Kertas</span>
+            {pilihanKertas.map((u) => (
+              <Link key={u} href={href({ ukuran: u })} replace className={chip(u === ukuran)} aria-current={u === ukuran ? "true" : undefined}>{u}</Link>
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs font-semibold text-mint">Kertas {ukuran}</span>
+        )}
         {foto !== undefined && (
           <div className="flex items-center gap-1.5" role="group" aria-label="Foto">
             <span className="text-xs font-semibold text-mint">Foto</span>

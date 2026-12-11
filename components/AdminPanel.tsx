@@ -321,7 +321,7 @@ export function Pengaturan({ settings }: { settings: Settings }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="label" htmlFor="ukuran_kertas">Ukuran cetak</label>
+          <label className="label" htmlFor="ukuran_kertas">Kertas cetak absensi</label>
           <select id="ukuran_kertas" name="ukuran_kertas" className="field" defaultValue={settings.ukuran_kertas}>
             <option value="B5">B5</option>
             <option value="A4">A4</option>

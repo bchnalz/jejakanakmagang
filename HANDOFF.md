@@ -7,7 +7,7 @@ Agent baru: **baca berkas ini dulu sampai habis**, lalu README.md dan SETUP.md.
 > tambahkan baris di "Riwayat PR", perbarui bagian yang berubah, dan perbarui "Pekerjaan tertunda".
 > Ubah juga tanggal "Terakhir diperbarui" di bawah.
 
-**Terakhir diperbarui:** 10 Desember 2026 (PR notifikasi jam pulang).
+**Terakhir diperbarui:** 11 Desember 2026 (PR cetak laporan Legal ringkas).
 
 ---
 
@@ -15,7 +15,7 @@ Agent baru: **baca berkas ini dulu sampai habis**, lalu README.md dan SETUP.md.
 
 JAM adalah web app (PWA) untuk anak magang di Instalasi IT RSUD Sidoarjo.
 
-- **Anak magang** mendaftar sendiri dengan akun Google, mencatat kegiatan harian + foto dari HP, absen Masuk/Pulang dengan geser (geofence), dan mencetak laporan mingguan ukuran **B5** untuk dijepret ke buku laporan sekolah. Tanda tangan pembimbing tetap di buku kertas, **tidak ada verifikasi/tanda tangan di app**.
+- **Anak magang** mendaftar sendiri dengan akun Google, mencatat kegiatan harian + foto dari HP, absen Masuk/Pulang dengan geser (geofence), dan mencetak laporan mingguan di kertas **Legal** (sejak 11 Des 2026; sebelumnya B5). Tanda tangan pembimbing tetap di buku kertas, **tidak ada verifikasi/tanda tangan di app**.
 - **Pembimbing (mentor)** melihat laporan semua anak magang (menu Pantau), menulis catatan pembimbing, mengatur shift anak, menyetujui koreksi/izin absensi.
 - **Admin** menyetujui pendaftaran akun, mengatur pembimbing, pengaturan cetak, stiker chat, area absensi, shift, pengingat, migrasi database.
 - Fitur lain: chat bersama dengan stiker dan notifikasi push, Perpustakaan karya anak magang, pengingat harian dan ringkasan mingguan, mode offline, ekspor PDF, "Apa yang baru" (changelog), banner pasang PWA dan banner versi baru.
@@ -130,7 +130,12 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 
 ### Laporan harian dan cetak
 - Kegiatan harian dengan jam, uraian, kategori, **ruangan**, dan foto.
-- Cetak mingguan ukuran **B5** (A4 opsional di Pengaturan) untuk dijepret ke buku laporan sekolah. Ekspor PDF mingguan, bulanan, per angkatan.
+- Cetak laporan kegiatan (mingguan, bulanan, per angkatan) **selalu kertas Legal** (216 × 356 mm), margin 6 mm di semua sisi (`KERTAS_LAPORAN` di `components/LaporanCetak.tsx`). Toolbar cetak tidak lagi menampilkan pilihan kertas untuk laporan kegiatan. Keputusan pemilik 11 Des 2026.
+- Tata letak laporan **tanpa tabel**: kop satu baris, identitas satu baris, lalu daftar per hari (hari/tanggal di kiri, kegiatan "jam · ruangan — [kategori] uraian" di kanan, garis tipis antarhari). Bulanan diberi judul per minggu.
+- **Kolase foto selalu satu halaman** dengan keterangan (hari, tanggal, ruangan, keterangan foto atau uraian). Jumlah kolom dipilih otomatis (`tataKolase`, 1 to 6 kolom, sel mendekati 4:3/3:4), foto terakhir melebar mengisi sisa baris. Maks. 48 foto; lebihnya tidak dicetak dan judul menulis "(48 dari N foto)".
+- Tanda tangan: **Instruktur** (pembimbing sekolah, kiri, nama dikosongkan untuk ditulis tangan) dan **Pembimbing** (kanan), juga di cetak absensi per anak.
+- Pengaturan Admin "Kertas cetak absensi" (B5/A4) kini hanya berlaku untuk cetak absensi. Ringkasan di awal ekspor angkatan masih berupa tabel (daftar anak), hanya laporan per anak yang tanpa tabel.
+- Ekspor PDF mingguan, bulanan, per angkatan.
 - Pembimbing melihat semua anak magang (Pantau), tabel mingguan di desktop, catatan pembimbing per hari.
 
 ### Absensi (PR #23 to #25, #28, #29)
@@ -176,7 +181,7 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 - **Changelog:** setiap perubahan yang terlihat pengguna menambah entri di **paling atas** `CHANGELOG` pada `lib/changelog.ts` (id unik berbasis tanggal, mis. `2026-12-15`, rilis kedua `2026-12-15b`). Saat merge branch, pertahankan semua entri dan pastikan id tidak bentrok.
 - **PR:** kerjakan di branch, buka PR, **tanyakan persetujuan pemilik sebelum merge**. Pemilik biasanya merge setelah ditanya.
 - **HANDOFF.md:** setiap PR yang mengubah app wajib memperbarui berkas ini (lihat aturan di atas).
-- **Cetak:** ukuran B5.
+- **Cetak:** laporan kegiatan kertas Legal margin tipis, ringkas tanpa tabel, kolase foto 1 halaman; cetak absensi mengikuti pengaturan B5/A4.
 - Pemilik tidak memakai terminal; semua langkah untuk pemilik lewat browser (Vercel, `/setup`, halaman Admin).
 - Konfigurasi per instalasi, bukan kode khusus per instalasi.
 - Pemilik ingin diberi tahu jika sesuatu tidak perlu atau terlihat aneh, bukan diikuti diam-diam.
@@ -217,7 +222,8 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 | #29 | 4 Des 2026 | Absensi: jam Normal per hari (Jumat, Sabtu) |
 | #30 | 4 Des 2026 | HANDOFF.md dan CLAUDE.md |
 | #31 | 10 Des 2026 | Simpan foto: coba ulang otomatis saat Drive sibuk, pesan galat jelas (bukan "server sibuk") |
-| #32 | (belum merge) | Notifikasi jam pulang (bergetar) lewat cron-job.org |
+| #32 | 11 Des 2026 | Notifikasi jam pulang (bergetar) lewat cron-job.org |
+| #33 | (belum merge) | Cetak laporan: kertas Legal, margin 6 mm, tanpa tabel, kolase foto 1 halaman, TTD Instruktur kosong |
 
 ## 9. Pekerjaan tertunda
 
@@ -233,7 +239,7 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 - Pertanyaan terbuka ke pemilik: siapa yang menilai, format pre/post-test, apakah tab Ujian Stase dibutuhkan.
 
 ### Masukan anak magang (10 Des 2026)
-- **TTD Instruktur (pembimbing sekolah)** di cetakan laporan mingguan, rekap absensi, dan PDF: tambah kolom tanda tangan kedua di kiri. Menunggu keputusan pemilik: nama instruktur dari kolom baru di Profil anak (disarankan) atau dikosongkan untuk ditulis tangan.
+- ~~TTD Instruktur~~: selesai di PR #33, nama dikosongkan (keputusan pemilik). Rekap absensi gabungan (`/cetak/absensi/rekap`) tidak punya kotak tanda tangan.
 - **Jam pulang Jumat 11.30 / Sabtu 12.30**: sudah ada di kode sejak PR #29. Pemilik diminta mengecek Admin › Shift apakah jam Jumat/Sabtu tersimpan di produksi (bisa hilang jika setelan Shift disimpan dari halaman versi lama). Jika sudah ada: tampilkan jadwal seminggu di tab Absensi.
 - **Form Koreksi**: untuk anak magang, ganti dropdown Shift dengan teks jam shift pada tanggal yang dipilih (teks sekarang terpotong di HP dan tidak jelas jam Jumat/Sabtu-nya).
 - **Data Jumat 4 Des 2026**: anak yang absen masuk sebelum PR #29 ter-deploy (merge 09.05 WIB) menyimpan jadwal lama 07.00 to 14.15, sehingga tercatat pulang cepat ±2 j 45 m. Usulan: tombol Admin "Hitung ulang jadwal" per tanggal (jam masuk/pulang asli tetap, tercatat di log).

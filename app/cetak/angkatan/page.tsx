@@ -4,7 +4,7 @@ import { all, getSettings, type User } from "@/lib/db";
 import { angkatanOf, hariPeriode, jumlahHariKerja, kegiatanPeriode, labelPeriode, periodeBulan, periodeMinggu, type Periode } from "@/lib/laporan";
 import { addDays, geserBulan, isBulan, isDate, namaBulan, today } from "@/lib/week";
 import { PrintToolbar } from "@/components/PrintToolbar";
-import { CetakStyle, KertasCetak, Kop, LaporanCetak, ukuranDari } from "@/components/LaporanCetak";
+import { CetakStyle, KertasCetak, Kop, LaporanCetak, KERTAS_LAPORAN } from "@/components/LaporanCetak";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: { absolute: "Laporan angkatan" }, robots: { index: false } };
@@ -46,7 +46,7 @@ export default async function CetakAngkatan({ searchParams }: { searchParams: Pr
     .sort((a, b) => a.nama.localeCompare(b.nama));
   const data = await kegiatanPeriode(magang.map((m) => m.id), p);
   const nama = new Map(users.map((u) => [u.id, u.nama]));
-  const ukuran = ukuranDari(sp.ukuran, settings.ukuran_kertas);
+  const ukuran = KERTAS_LAPORAN;
 
   const q: Record<string, string> = {
     ...(angkatan ? { angkatan } : {}),
@@ -54,7 +54,6 @@ export default async function CetakAngkatan({ searchParams }: { searchParams: Pr
     ...(bulanan ? { bulan: p.kunci } : { tanggal: p.mulai }),
     ...(bimbingan ? { bimbingan: "1" } : {}),
     ...(sp.foto ? { foto: sp.foto } : {}),
-    ...(sp.ukuran ? { ukuran } : {}),
   };
   const link = (patch: Record<string, string>) => `/cetak/angkatan?${new URLSearchParams({ ...q, ...patch })}`;
   const judul = `Rekap ${angkatan ? `Angkatan ${angkatan}` : "Semua Anak Magang"}`;
@@ -70,6 +69,7 @@ export default async function CetakAngkatan({ searchParams }: { searchParams: Pr
       <CetakStyle ukuran={ukuran} />
       <PrintToolbar
         ukuran={ukuran}
+        pilihanKertas={[]}
         basePath="/cetak/angkatan"
         query={q}
         foto={foto}

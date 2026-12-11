@@ -4,11 +4,11 @@ import { find, getSettings } from "@/lib/db";
 import { hariPeriode, jumlahHariKerja, kegiatanPeriode, labelPeriode, namaBerkas, periodeBulan } from "@/lib/laporan";
 import { geserBulan, isBulan, namaBulan, today } from "@/lib/week";
 import { PrintToolbar } from "@/components/PrintToolbar";
-import { CetakStyle, KertasCetak, LaporanCetak, ukuranDari } from "@/components/LaporanCetak";
+import { CetakStyle, KertasCetak, LaporanCetak, KERTAS_LAPORAN } from "@/components/LaporanCetak";
 
 export const dynamic = "force-dynamic";
 
-type P = { params: Promise<{ userId: string; bulan: string }>; searchParams: Promise<{ ukuran?: string; foto?: string }> };
+type P = { params: Promise<{ userId: string; bulan: string }>; searchParams: Promise<{ foto?: string }> };
 
 export async function generateMetadata({ params }: P) {
   const { userId, bulan } = await params;
@@ -26,14 +26,14 @@ export default async function CetakBulanan({ params, searchParams }: P) {
 
   const sp = await searchParams;
   const [settings, n] = await Promise.all([getSettings(), jumlahHariKerja()]);
-  const ukuran = ukuranDari(sp.ukuran, settings.ukuran_kertas);
+  const ukuran = KERTAS_LAPORAN;
   const foto = sp.foto !== "0";
   const p = periodeBulan(bulan);
   const items = (await kegiatanPeriode([owner.id], p)).get(owner.id) ?? [];
   const days = hariPeriode(p, items, n, owner);
   const pembimbing = owner.pembimbing_id ? await find("users", (u) => u.id === owner.pembimbing_id) : undefined;
   const base = `/cetak/${owner.id}`;
-  const q = { ...(sp.ukuran ? { ukuran } : {}), ...(sp.foto ? { foto: sp.foto } : {}) };
+  const q: Record<string, string> = sp.foto ? { foto: sp.foto } : {};
   const qs = new URLSearchParams(q).toString();
   const sfx = qs ? `?${qs}` : "";
   // Back to the weekly report: the current week if it is in this month, else the month's first Monday-week.
@@ -44,6 +44,7 @@ export default async function CetakBulanan({ params, searchParams }: P) {
       <CetakStyle ukuran={ukuran} />
       <PrintToolbar
         ukuran={ukuran}
+        pilihanKertas={[]}
         basePath={`${base}/bulan/${bulan}`}
         query={q}
         foto={foto}
