@@ -4,11 +4,11 @@ import { find, getSettings } from "@/lib/db";
 import { hariPeriode, jumlahHariKerja, kegiatanPeriode, labelPeriode, namaBerkas, periodeMinggu } from "@/lib/laporan";
 import { addDays, isDate, mingguKe } from "@/lib/week";
 import { PrintToolbar } from "@/components/PrintToolbar";
-import { CetakStyle, KertasCetak, LaporanCetak, ukuranDari } from "@/components/LaporanCetak";
+import { CetakStyle, KertasCetak, LaporanCetak, KERTAS_LAPORAN } from "@/components/LaporanCetak";
 
 export const dynamic = "force-dynamic";
 
-type P = { params: Promise<{ userId: string; minggu: string }>; searchParams: Promise<{ ukuran?: string; foto?: string }> };
+type P = { params: Promise<{ userId: string; minggu: string }>; searchParams: Promise<{ foto?: string }> };
 
 export async function generateMetadata({ params }: P) {
   const { userId, minggu } = await params;
@@ -26,7 +26,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
 
   const sp = await searchParams;
   const [settings, n] = await Promise.all([getSettings(), jumlahHariKerja()]);
-  const ukuran = ukuranDari(sp.ukuran, settings.ukuran_kertas);
+  const ukuran = KERTAS_LAPORAN;
   const foto = sp.foto !== "0";
   const p = periodeMinggu(minggu);
   const items = (await kegiatanPeriode([owner.id], p)).get(owner.id) ?? [];
@@ -34,7 +34,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
   const pembimbing = owner.pembimbing_id ? await find("users", (u) => u.id === owner.pembimbing_id) : undefined;
   const ke = mingguKe(p.mulai, owner.tgl_mulai);
   const base = `/cetak/${owner.id}`;
-  const q = { ...(sp.ukuran ? { ukuran: ukuran } : {}), ...(sp.foto ? { foto: sp.foto } : {}) };
+  const q: Record<string, string> = sp.foto ? { foto: sp.foto } : {};
   const qs = new URLSearchParams(q).toString();
 
   return (
@@ -42,6 +42,7 @@ export default async function CetakMingguan({ params, searchParams }: P) {
       <CetakStyle ukuran={ukuran} />
       <PrintToolbar
         ukuran={ukuran}
+        pilihanKertas={[]}
         basePath={`${base}/${p.mulai}`}
         query={q}
         foto={foto}

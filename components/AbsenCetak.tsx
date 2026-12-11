@@ -8,15 +8,21 @@ import { Kop } from "./LaporanCetak";
 const td = "border border-black px-1.5 py-1 align-top";
 const th = "border border-black px-1.5 py-1 text-left";
 
+/** Signature boxes: school instructor (left, name written by hand) and mentor (right). */
 function Tanda({ pembimbing }: { pembimbing: string }) {
   return (
-    <div className="mt-6 flex justify-end break-inside-avoid">
-      <div className="w-56 text-center text-[9pt]">
-        <div>Mengetahui,</div>
-        <div>Pembimbing</div>
-        <div className="h-16" />
-        <div className="border-t border-black pt-1 font-semibold">{pembimbing || " "}</div>
-      </div>
+    <div className="mt-6 flex justify-between break-inside-avoid text-center text-[9pt]">
+      {[
+        ["Instruktur", ""],
+        ["Pembimbing", pembimbing],
+      ].map(([peran, nama]) => (
+        <div key={peran} className="w-48">
+          <div>Mengetahui,</div>
+          <div>{peran}</div>
+          <div className="h-16" />
+          <div className="border-t border-black pt-1 font-semibold">{nama || "\u00a0"}</div>
+        </div>
+      ))}
     </div>
   );
 }
