@@ -184,7 +184,9 @@ export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal
     antre.current = sekarang ?? null;
     setError(
       sekarang?.status === "konflik"
-        ? `${sekarang.pesan} Buka Beranda untuk memilih versi yang dipakai.`
+        ? sekarang.terhapus
+          ? `${sekarang.pesan} Buka Beranda, lalu ketuk "Simpan sebagai kegiatan baru".`
+          : `${sekarang.pesan} Buka Beranda untuk memilih versi yang dipakai.`
         : sekarang?.pesan || "Gagal menyimpan",
     );
     setBusy("");

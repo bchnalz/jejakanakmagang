@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiUser, handle, HttpError } from "@/lib/auth";
-import { cari, find, nowIso, remove, update } from "@/lib/db";
+import { cari, nowIso, remove, update } from "@/lib/db";
 import { trashFile } from "@/lib/drive";
 import { cleanKegiatan } from "@/lib/validate";
 import { cekPemilik } from "@/lib/offline-server";
@@ -9,7 +9,9 @@ type Ctx = { params: Promise<{ id: string }> };
 
 async function own(id: string) {
   const user = await apiUser();
-  const k = await find("kegiatan", (r) => r.id === id);
+  // Straight from the database, not the cached table: a just-made activity must
+  // never look "deleted" because a cached copy is a few seconds old.
+  const [k] = await cari("kegiatan", { id }, { fresh: true });
   if (!k) throw new HttpError(404, "Kegiatan tidak ditemukan");
   if (k.user_id !== user.id && user.peran !== "admin") throw new HttpError(403, "Bukan kegiatanmu");
   return { k, user };

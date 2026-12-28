@@ -7,7 +7,7 @@ Agent baru: **baca berkas ini dulu sampai habis**, lalu README.md dan SETUP.md.
 > tambahkan baris di "Riwayat PR", perbarui bagian yang berubah, dan perbarui "Pekerjaan tertunda".
 > Ubah juga tanggal "Terakhir diperbarui" di bawah.
 
-**Terakhir diperbarui:** 11 Desember 2026 (PR cetak laporan Legal ringkas).
+**Terakhir diperbarui:** 28 Desember 2026 (PR perbaikan "kegiatan sudah dihapus" palsu).
 
 ---
 
@@ -164,6 +164,12 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 - Jadwal cron-job.org sengaja dibatasi jam 11 to 14 supaya Neon tidak terus terjaga. **Jika jam shift berubah atau shift Pagi/Sore/Malam dipakai, jadwal di cron-job.org harus disesuaikan.**
 - Anak bisa mematikan di Profil (`notif_mati` berisi `pulang`).
 
+### Cari satu baris untuk ubah/hapus (PR #34)
+- Laporan anak magang (28 Des 2026): saat menyimpan kegiatan yang diubah muncul "Kegiatan ini sudah dihapus di tempat lain", padahal halaman ubahnya tampil lengkap dengan foto. Pesan itu muncul jika `PATCH /api/kegiatan/[id]` menjawab 404.
+- Sebelumnya route ubah/hapus kegiatan, unggah/hapus foto, dan halaman ubah memakai `find()`, yang membaca **seluruh tabel dari cache** (memori 4 detik + data cache Next 60 detik). Sekarang memakai `cari(tabel, { id }, { fresh: true })`, satu baris langsung dari database. Tampilan foto (`GET /api/foto/[id]`) memakai `cari` per id yang di-cache dan dibersihkan setiap tulis.
+- Penyebab pasti kasus itu belum terkonfirmasi: bisa cache yang basi, bisa juga kegiatannya memang terhapus dan halaman ubah diambil dari salinan offline service worker. Data anak tetap aman di antrean HP; di Beranda ada tombol "Simpan sebagai kegiatan baru".
+- Aturan: untuk tulis/hapus berdasarkan id, pakai `cari(..., { id }, { fresh: true })`, jangan `find()`.
+
 ### Migrasi ke Neon (PR #26, #27, selesai 3 Desember 2026)
 - Semua tabel JAM di Neon, tulis balik ke Sheets sebagai cadangan.
 - Admin › Migrasi: salin uji, pindahkan semua, kembalikan ke Sheets. Kartu migrasi disembunyikan setelah selesai.
@@ -223,7 +229,8 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 | #30 | 4 Des 2026 | HANDOFF.md dan CLAUDE.md |
 | #31 | 10 Des 2026 | Simpan foto: coba ulang otomatis saat Drive sibuk, pesan galat jelas (bukan "server sibuk") |
 | #32 | 11 Des 2026 | Notifikasi jam pulang (bergetar) lewat cron-job.org |
-| #33 | (belum merge) | Cetak laporan: kertas Legal, margin 6 mm, tanpa tabel, kolase foto 1 halaman, TTD Instruktur kosong |
+| #33 | 11 Des 2026 | Cetak laporan: kertas Legal, margin 6 mm, tanpa tabel, kolase foto 1 halaman, TTD Instruktur kosong |
+| #34 | (belum merge) | Ubah/hapus kegiatan dan unggah foto mencari kegiatan langsung di database (bukan cache), pesan "tidak ditemukan" lebih jelas |
 
 ## 9. Pekerjaan tertunda
 

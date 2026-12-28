@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiUser, canView, handle, HttpError } from "@/lib/auth";
-import { find, remove } from "@/lib/db";
+import { cari, remove } from "@/lib/db";
 import { downloadFile, trashFile } from "@/lib/drive";
 import { imageResponse } from "@/lib/upload";
 
@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return handle(async () => {
     const user = await apiUser();
     const { id } = await params;
-    const f = await find("foto", (r) => r.id === id);
+    const [f] = await cari("foto", { id });
     if (!f) throw new HttpError(404, "Foto tidak ditemukan");
     if (!canView(user, f.user_id)) throw new HttpError(403, "Tidak punya akses");
     const { data, mimeType } = await downloadFile(f.drive_file_id);
@@ -22,7 +22,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   return handle(async () => {
     const user = await apiUser();
     const { id } = await params;
-    const f = await find("foto", (r) => r.id === id);
+    const [f] = await cari("foto", { id }, { fresh: true });
     if (!f) throw new HttpError(404, "Foto tidak ditemukan");
     if (f.user_id !== user.id && user.peran !== "admin") throw new HttpError(403, "Bukan fotomu");
     await trashFile(f.drive_file_id);

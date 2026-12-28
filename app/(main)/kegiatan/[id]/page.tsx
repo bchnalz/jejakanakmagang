@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActive } from "@/lib/auth";
-import { cari, find } from "@/lib/db";
+import { cari } from "@/lib/db";
 import { mondayOf } from "@/lib/week";
 import { KegiatanForm } from "@/components/KegiatanForm";
 import { saranRuangan } from "@/lib/data";
@@ -11,7 +11,7 @@ export const metadata = { title: "Ubah kegiatan" };
 export default async function Ubah({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireActive();
   const { id } = await params;
-  const k = await find("kegiatan", (r) => r.id === id);
+  const [k] = await cari("kegiatan", { id }, { fresh: true });
   if (!k || (k.user_id !== user.id && user.peran !== "admin")) notFound();
   const fotos = (await cari("foto", { kegiatan_id: id }))
     .sort((a, b) => Number(a.urutan) - Number(b.urutan))
