@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "setup:token": "node scripts/get-refresh-token.mjs",
     "setup:vapid": "node scripts/gen-vapid.mjs",
-    "test:absensi": "npx -y tsx scripts/uji-absensi.ts"
+    "test:absensi": "npx -y tsx scripts/uji-absensi.ts",
+    "test:mirip": "npx -y tsx scripts/uji-mirip.ts"
   },
   "dependencies": {
     "@googleapis/drive": "^27.1.0",

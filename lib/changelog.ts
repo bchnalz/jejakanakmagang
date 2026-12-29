@@ -13,6 +13,25 @@ export type Rilis = { id: string; tanggal: string; judul: string; poin: string[]
 
 export const CHANGELOG: Rilis[] = [
   {
+    id: "2026-12-29",
+    tanggal: "29 Desember 2026",
+    judul: "Peringatan uraian yang mirip laporan teman",
+    poin: [
+      "Saat menyimpan kegiatan, JAM memeriksa apakah uraiannya sama atau sangat mirip dengan laporan anak magang lain. Kalau ya, muncul peringatan dan kamu bisa memilih mengubahnya dulu atau tetap menyimpan.",
+      "Tulis laporan dengan kata-katamu sendiri: apa yang kamu kerjakan, alatnya, dan hasilnya.",
+      "Untuk pembimbing: kegiatan yang mirip laporan anak lain diberi tanda di Pantau, lengkap dengan siapa yang menulis lebih dulu.",
+    ],
+  },
+  {
+    id: "2026-12-28",
+    tanggal: "28 Desember 2026",
+    judul: "Simpan kegiatan yang diubah lebih andal",
+    poin: [
+      "Mengubah kegiatan yang baru dibuat tidak lagi bisa dianggap \"sudah dihapus\" oleh server.",
+      "Kalau kegiatan memang tidak ditemukan, pesannya kini menjelaskan bahwa tulisan dan fotomu masih aman di HP, dan cara menyimpannya sebagai kegiatan baru dari Beranda.",
+    ],
+  },
+  {
     id: "2026-12-11",
     tanggal: "11 Desember 2026",
     judul: "Laporan cetak baru: kertas Legal, lebih ringkas",

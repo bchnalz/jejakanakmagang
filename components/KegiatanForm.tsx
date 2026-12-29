@@ -38,6 +38,9 @@ export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  // Copy check: the description it warned about, and the one the intern chose to keep anyway.
+  const [mirip, setMirip] = useState<{ persen: number } | null>(null);
+  const tetapSimpan = useRef<string | null>(null);
   const antre = useRef<EntriAntre | null>(null);
   const key = useRef<string | null>(awal.id ?? null);
 
@@ -130,6 +133,19 @@ export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal
     if (!data.uraian.trim()) return setError("Uraian kegiatan wajib diisi");
     if (data.uraian.trim().length > MAX_URAIAN) return setError(`Uraian terlalu panjang (maks. ${MAX_URAIAN} huruf)`);
 
+    // Copied from another intern? Asked only with signal and never blocks: the intern
+    // may keep it (shared meetings are alike); mentors see the mark in Pantau.
+    setMirip(null);
+    if (navigator.onLine && tetapSimpan.current !== data.uraian.trim()) {
+      setBusy("Memeriksa uraian…");
+      const hasil = await cekSalinan(data.tanggal, data.uraian, awal.id);
+      if (hasil?.mirip) {
+        setBusy("");
+        setMirip({ persen: hasil.persen });
+        return;
+      }
+    }
+
     setBusy("Menyimpan kegiatan…");
     const lama = antre.current;
     const k = key.current ?? idBaru();
@@ -184,7 +200,9 @@ export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal
     antre.current = sekarang ?? null;
     setError(
       sekarang?.status === "konflik"
-        ? `${sekarang.pesan} Buka Beranda untuk memilih versi yang dipakai.`
+        ? sekarang.terhapus
+          ? `${sekarang.pesan} Buka Beranda, lalu ketuk "Simpan sebagai kegiatan baru".`
+          : `${sekarang.pesan} Buka Beranda untuk memilih versi yang dipakai.`
         : sekarang?.pesan || "Gagal menyimpan",
     );
     setBusy("");
@@ -337,6 +355,35 @@ export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal
         <p className="text-xs text-muted">Maksimal {MAX_FOTO} foto. Foto diperkecil otomatis. Tanpa sinyal pun bisa: foto ikut terkirim nanti.</p>
       </div>
 
+      {mirip && (
+        <div role="alert" className="animate-dissolve rounded-xl border border-salmon-600/40 bg-[#fff4e5] px-4 py-3 text-sm text-ink">
+          <p className="font-bold">Uraian ini mirip dengan laporan anak magang lain ({mirip.persen}% sama).</p>
+          <p className="mt-1">Laporan magang adalah catatan kegiatanmu sendiri. Tulis dengan kata-katamu: apa yang kamu kerjakan, alatnya, dan hasilnya. Pembimbing dapat melihat tanda kemiripan ini.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-primary px-4 py-2 text-sm"
+              onClick={() => {
+                setMirip(null);
+                document.getElementById("uraian")?.focus();
+              }}
+            >
+              Ubah dulu
+            </button>
+            <button
+              type="button"
+              className="btn-ghost px-4 py-2 text-sm"
+              onClick={(e) => {
+                tetapSimpan.current = f.uraian.trim();
+                setMirip(null);
+                e.currentTarget.closest("form")?.requestSubmit();
+              }}
+            >
+              Tetap simpan
+            </button>
+          </div>
+        </div>
+      )}
       {info && !error && <p role="status" className="animate-dissolve rounded-xl bg-mint-50 px-4 py-3 text-sm font-medium text-teal-700">{info}</p>}
       {error && <p role="alert" className="animate-dissolve rounded-xl bg-blush px-4 py-3 text-sm font-medium text-teal-700">{error}</p>}
 
@@ -351,4 +398,23 @@ export function KegiatanForm({ awal, monday, saran = [], pemilik }: { awal: Awal
       </div>
     </form>
   );
+}
+
+/** Asks the server whether this description looks copied (max. 5 s; on any problem: not checked). */
+async function cekSalinan(tanggal: string, uraian: string, id?: string): Promise<{ mirip: boolean; persen: number } | null> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch("/api/kegiatan/mirip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tanggal, uraian, id }),
+      signal: ctl.signal,
+    });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
 }

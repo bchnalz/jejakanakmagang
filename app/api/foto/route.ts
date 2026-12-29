@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) throw new HttpError(400, "File foto tidak ada");
     const img = await readImage(file, MAX_BYTES);
 
-    const k = await find("kegiatan", (r) => r.id === kegiatanId);
+    const [k] = kegiatanId ? await cari("kegiatan", { id: kegiatanId }, { fresh: true }) : [];
     if (!k) throw new HttpError(404, "Kegiatan tidak ditemukan");
     if (k.user_id !== user.id && user.peran !== "admin") throw new HttpError(403, "Bukan kegiatanmu");
     cekPemilik(req, user);
