@@ -9,4 +9,4 @@ Baca **HANDOFF.md** dulu: isinya ringkasan app JAM, arsitektur, env var, skema d
 - Bahasa Indonesia untuk pemilik dan teks di app.
 - Buka PR dan tanyakan persetujuan pemilik sebelum merge.
 - Jangan pernah menulis nilai rahasia (env var, token) di repo.
-- Sebelum PR: `npm run typecheck`, `npm run build`, dan `npm run test:absensi` jika menyentuh absensi.
+- Sebelum PR: `npm run typecheck`, `npm run build`, `npm run test:absensi` jika menyentuh absensi, dan `npm run test:mirip` jika menyentuh pemeriksa kemiripan.

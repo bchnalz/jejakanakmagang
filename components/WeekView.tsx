@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { User } from "@/lib/db";
 import type { KegiatanLengkap } from "@/lib/data";
 import type { CatatanTampil } from "@/lib/catatan";
+import type { TandaMirip } from "@/lib/mirip";
 import { CatatanHari } from "./CatatanHari";
 import { addDays, hari, mingguKe, mondayOf, rentang, tanggalPendek, today } from "@/lib/week";
 
@@ -14,6 +15,7 @@ export function WeekView({
   basePath,
   catatan = [],
   viewer,
+  mirip = {},
 }: {
   owner: User;
   monday: string;
@@ -25,6 +27,8 @@ export function WeekView({
   catatan?: CatatanTampil[];
   /** Who is looking; bisaTulis = a mentor or admin looking at someone else's week. */
   viewer?: { id: string; admin: boolean; bisaTulis: boolean };
+  /** Mentors only: activities that match another intern's report. */
+  mirip?: Record<string, TandaMirip>;
 }) {
   const ke = mingguKe(monday, owner.tgl_mulai);
   const now = today();
@@ -127,6 +131,12 @@ export function WeekView({
                       {editable && <Link href={`/kegiatan/${k.id}`} className="text-xs font-semibold text-salmon-700">Ubah</Link>}
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">{k.uraian}</p>
+                    {mirip[k.id] && (
+                      <p className="mt-1.5 rounded-lg border border-salmon-600/40 bg-[#fff4e5] px-2.5 py-1.5 text-xs text-ink">
+                        <span className="font-bold">Mirip laporan {mirip[k.id].nama}</span> ({hari(mirip[k.id].tanggal)}, {tanggalPendek(mirip[k.id].tanggal)}, {mirip[k.id].persen}% sama) ·{" "}
+                        {(mirip[k.id].lebihDulu === "teman" ? mirip[k.id].nama : owner.nama).split(" ")[0]} menulis lebih dulu
+                      </p>
+                    )}
                     {k.fotos.length > 0 && (
                       <div className="mt-2 grid grid-cols-4 gap-1.5 lg:grid-cols-6 lg:gap-2">
                         {k.fotos.map((f) => (

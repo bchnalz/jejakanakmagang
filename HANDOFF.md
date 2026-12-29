@@ -7,7 +7,7 @@ Agent baru: **baca berkas ini dulu sampai habis**, lalu README.md dan SETUP.md.
 > tambahkan baris di "Riwayat PR", perbarui bagian yang berubah, dan perbarui "Pekerjaan tertunda".
 > Ubah juga tanggal "Terakhir diperbarui" di bawah.
 
-**Terakhir diperbarui:** 28 Desember 2026 (PR perbaikan "kegiatan sudah dihapus" palsu).
+**Terakhir diperbarui:** 29 Desember 2026 (PR #34: cari baris langsung + peringatan uraian mirip teman).
 
 ---
 
@@ -54,6 +54,7 @@ Zona waktu semua jam: **WIB (UTC+7)**.
 - `lib/pg.ts`, `lib/pg-sql.ts` akses Neon, skema tabel JAM, tabel `jam_migrasi`.
 - `lib/migrasi.ts` alur migrasi Sheets ke Neon (Admin › Migrasi).
 - `lib/absensi/` absensi: `skema.ts` (tabel Postgres), `jadwal.ts` (shift, jam per hari, aturan terlambat), `geo.ts` (geofence), `layanan.ts` (aturan masuk/pulang/offline), `store.ts`, `rekap.ts`.
+- `lib/mirip.ts`, `lib/mirip-server.ts`, `app/api/kegiatan/mirip/route.ts` peringatan uraian mirip laporan teman.
 - `lib/changelog.ts` catatan rilis "Apa yang baru".
 - `lib/pengingat.ts` pengingat harian dan ringkasan mingguan.
 - `lib/absensi/notif-pulang.ts` + `app/api/cron/pulang/route.ts` notifikasi jam pulang; `lib/cron-auth.ts` cek `CRON_SECRET` untuk kedua route cron.
@@ -61,6 +62,7 @@ Zona waktu semua jam: **WIB (UTC+7)**.
 - `lib/offline-client.ts`, `lib/offline-server.ts`, `lib/antrean-core.js`, `components/OfflineSync.tsx` mode offline.
 - `lib/demo.ts` mode demo lokal (`JAM_DEMO=1 npm run dev`, mati otomatis di Vercel).
 - `scripts/uji-absensi.ts` uji aturan terlambat (`npm run test:absensi`).
+- `scripts/uji-mirip.ts` uji pemeriksa kemiripan uraian (`npm run test:mirip`).
 
 ## 3. Variabel lingkungan (nama saja)
 
@@ -91,7 +93,7 @@ Contoh lengkap dengan penjelasan: `.env.example`. Halaman `/setup` menunjukkan v
 - **Cek status:** Vercel dashboard › project `jejakanakmagang-whh6` › Deployments (status Ready/Error, log build). Repo ini tidak menerima status deployment Vercel di GitHub API, jadi cek di dashboard Vercel (atau minta pemilik mengirim tangkapan layar).
 - Setelah mengubah env var: Deployments › ⋯ › **Redeploy**.
 - Setiap deploy memunculkan banner "Versi baru tersedia" di app; catatan "Apa yang baru" muncul jika ada entri baru di `lib/changelog.ts`.
-- Cek sebelum PR: `npm run typecheck`, `npm run build`, dan `npm run test:absensi` jika menyentuh absensi.
+- Cek sebelum PR: `npm run typecheck`, `npm run build`, `npm run test:absensi` jika menyentuh absensi, dan `npm run test:mirip` jika menyentuh pemeriksa kemiripan.
 - **Foto gagal tersimpan / Beranda menulis "Akses JAM ke Google Drive terputus":** refresh token pemilik kedaluwarsa atau dicabut. Penyebab tersering: OAuth consent screen di Google Cloud masih *Testing* (token mati tiap 7 hari). Ubah ke *In production* (lihat SETUP.md), lalu buka `/setup` untuk menyambungkan ulang dan perbarui `GOOGLE_REFRESH_TOKEN` di Vercel + Redeploy. Log Vercel menulis baris `[drive] … gagal (status …, alasan …)` untuk setiap galat Drive.
 - Uji tampilan lokal tanpa akun Google: `JAM_DEMO=1 npm run dev`, ganti pengguna dengan cookie `jam_demo_as` (`budi@demo.id` magang, `rina@demo.id` pembimbing, `admin@demo.id` admin).
 
@@ -164,6 +166,14 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 - Jadwal cron-job.org sengaja dibatasi jam 11 to 14 supaya Neon tidak terus terjaga. **Jika jam shift berubah atau shift Pagi/Sore/Malam dipakai, jadwal di cron-job.org harus disesuaikan.**
 - Anak bisa mematikan di Profil (`notif_mati` berisi `pulang`).
 
+### Peringatan uraian mirip teman (PR #34)
+- Permintaan pemilik (29 Des 2026), setelah ada anak magang yang menyalin uraian dari temannya.
+- `lib/mirip.ts` (murni, diuji `npm run test:mirip`): teks dinormalkan lalu dibandingkan per potongan 3 kata. Skor = bagian potongan yang sama, dicek dua arah (menyalin sebagian, atau memuat uraian teman utuh lalu menambah kalimat). Mirip jika skor ≥ 0,6. Uraian di bawah 8 kata tidak dicek.
+- Pembanding: kegiatan anak magang **lain di instalasi yang sama**, ±14 hari dari tanggal kegiatan (`lib/mirip-server.ts`).
+- Form kegiatan: sebelum menyimpan (hanya saat online, maks. 5 detik, gagal = dilewati), `POST /api/kegiatan/mirip`. Jika mirip: peringatan dengan "Ubah dulu" / "Tetap simpan". **Tidak memblokir** (keputusan bawaan; kegiatan bersama seperti rapat bisa wajar mirip). Nama teman tidak ditampilkan ke anak.
+- Pantau › anak magang: tanda "Mirip laporan X (tanggal, % sama) · Y menulis lebih dulu" di kegiatan kedua anak (urutan dari `dibuat_pada`). Tidak ada kolom/tabel baru; dihitung saat halaman dibuka.
+- Belum ada: tanda di daftar Pantau, di cetakan, atau notifikasi ke pembimbing. Pilihan "blokir" juga belum ada; tanyakan pemilik jika diminta.
+
 ### Cari satu baris untuk ubah/hapus (PR #34)
 - Laporan anak magang (28 Des 2026): saat menyimpan kegiatan yang diubah muncul "Kegiatan ini sudah dihapus di tempat lain", padahal halaman ubahnya tampil lengkap dengan foto. Pesan itu muncul jika `PATCH /api/kegiatan/[id]` menjawab 404.
 - Sebelumnya route ubah/hapus kegiatan, unggah/hapus foto, dan halaman ubah memakai `find()`, yang membaca **seluruh tabel dari cache** (memori 4 detik + data cache Next 60 detik). Sekarang memakai `cari(tabel, { id }, { fresh: true })`, satu baris langsung dari database. Tampilan foto (`GET /api/foto/[id]`) memakai `cari` per id yang di-cache dan dibersihkan setiap tulis.
@@ -230,7 +240,7 @@ Untuk mengubah tabel absensi: tambahkan statement baru di akhir `SKEMA` dan naik
 | #31 | 10 Des 2026 | Simpan foto: coba ulang otomatis saat Drive sibuk, pesan galat jelas (bukan "server sibuk") |
 | #32 | 11 Des 2026 | Notifikasi jam pulang (bergetar) lewat cron-job.org |
 | #33 | 11 Des 2026 | Cetak laporan: kertas Legal, margin 6 mm, tanpa tabel, kolase foto 1 halaman, TTD Instruktur kosong |
-| #34 | (belum merge) | Ubah/hapus kegiatan dan unggah foto mencari kegiatan langsung di database (bukan cache), pesan "tidak ditemukan" lebih jelas |
+| #34 | (belum merge) | Ubah/hapus kegiatan dan unggah foto mencari kegiatan langsung di database (bukan cache), pesan "tidak ditemukan" lebih jelas; peringatan uraian mirip laporan anak magang lain + tanda di Pantau |
 
 ## 9. Pekerjaan tertunda
 
